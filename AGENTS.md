@@ -1,5 +1,13 @@
 # AGENTS.md
 
+**This is the B2M version of Totum — an agent platform for online stores.**
+Besides the standard Totum documents below, read the B2M document for your role (server links are relative symlinks `http/B2M*.md` committed to the repo):
+| agent role | repo | server |
+|---|---|---|
+| store staff (users working in the store) | [B2MUSER.md](B2MUSER.md) | `https://<host>/B2MUSER.md` |
+| customers of the store | [B2MCUSTOMER.md](B2MCUSTOMER.md) | `https://<host>/B2MCUSTOMER.md` |
+| developers of the online store functionality | [B2MCREATOR.md](B2MCREATOR.md) | `https://<host>/B2MCREATOR.md` |
+
 Documents for agents — in the repo and on every server (the server links are relative symlinks `http/AGENTS.md`, `http/CREATOR.md`, `http/docs` committed to the repo):
 | document | repo | server |
 |---|---|---|
