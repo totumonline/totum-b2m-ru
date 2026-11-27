@@ -121,7 +121,7 @@ class ReviewsPopup {
     const closeBtn = this.popup.querySelector('.popup--close');
     const prevBtn = this.popup.querySelector('.popup--nav--prev');
     const nextBtn = this.popup.querySelector('.popup--nav--next');
-    const thumbnails = this.popup.querySelectorAll('.popup--images img');
+    const thumbnails = this.popup.querySelectorAll('.popup--images li');
 
     closeBtn.addEventListener('click', () => this.closePopup());
 

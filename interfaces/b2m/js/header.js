@@ -878,6 +878,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     isOpen = true;
     catalogDropdown.classList.add('__active');
+    blockCategoryHover(catalogDropdown);
     
     if (window.innerWidth > 1120) {
       document.body.classList.add('__desctop_blocked');
@@ -965,9 +966,23 @@ document.addEventListener('DOMContentLoaded', () => {
 - подсвечивает активный пункт;
 - показывает соответствующий блок категории по CSS-переменной --category-id;
 - запоминает последний активный пункт в localStorage и восстанавливает его при следующем открытии;
+- первые CATALOG_HOVER_BLOCK_MS после инициализации (открытие /catalog, загрузка menu.html)
+  и после каждого открытия dropdown наведение не переключает раздел — курсор часто
+  оказывается ровно над ---catalog-menu--left и выбирал бы случайный раздел;
 - клик по пункту меню (li) обрабатывается как клик по ссылке внутри него. */
 
 const CATALOG_LAST_CATEGORY_LS_KEY = 'catalog_last_active_category_id';
+const CATALOG_HOVER_BLOCK_MS = 500;
+const categoryHoverBlockedUntil = new WeakMap();
+
+/**
+ * Блокирует переключение раздела по наведению в ---catalog-menu на CATALOG_HOVER_BLOCK_MS
+ * scope — .---catalog-menu или элемент, внутри которого он лежит
+ */
+function blockCategoryHover(scope) {
+  const root = scope && (scope.matches('.---catalog-menu') ? scope : scope.querySelector('.---catalog-menu'));
+  if (root) categoryHoverBlockedUntil.set(root, performance.now() + CATALOG_HOVER_BLOCK_MS);
+}
 
 function activateCategory(categoryId, menuItems, categoryBlocks) {
   let matchedItem = null;
@@ -1011,6 +1026,7 @@ function initCategoryHover(scope) {
     
     if (!root || root.dataset.categoryHoverInited === '1') return;
     root.dataset.categoryHoverInited = '1';
+    blockCategoryHover(root);
     
     const menuItems = root.querySelectorAll('.---catalog-menu--left ul > li');
     const categoryBlocks = root.querySelectorAll('.---category-block');
@@ -1021,6 +1037,8 @@ function initCategoryHover(scope) {
     
     menuItems.forEach(menuItem => {
       menuItem.addEventListener('mouseenter', () => {
+        if (performance.now() < (categoryHoverBlockedUntil.get(root) || 0)) return;
+        
         const categoryId = getComputedStyle(menuItem).getPropertyValue('--category-id').trim();
         
         if (activateCategory(categoryId, menuItems, categoryBlocks)) {
@@ -3391,6 +3409,52 @@ function findClickedCatalogLink(target) {
     const slug = segments[segments.length - 1];
     const basePath = '/' + currentPath.split('/').filter(Boolean).join('/');
     url.pathname = basePath + '/' + slug;
+
+    // Сохраняем относительность ссылки, если она была относительной
+    const isAbsolute = /^([a-z]+:)?\/\//i.test(href);
+    link.setAttribute('href', isAbsolute ? url.toString() : url.pathname + url.search + url.hash);
+  }, true);
+})();
+
+/**
+ * Item SKU Injector
+ * Если в карточке товара (.item) есть .item--sku-show, а у ссылки товара
+ * нет GET-параметра SKU, то при клике подставляем SKU = data-sku-id
+ * активной миниатюры (.item--sku-show li.__active).
+ *
+ * Клики по самим миниатюрам .item--sku-show пропускаем — они переключают SKU
+ * (item.js гасит переход и сам переписывает SKU в ссылках через applySkuMetaToItem).
+ *
+ * Слушаем в capture-фазе, чтобы успеть переписать href до перехода
+ * (в т.ч. до программного перехода item.js по клику на .item--image).
+ */
+(function initItemSkuInjector() {
+  document.addEventListener('click', (e) => {
+    // Во время pinch-zoom клики гасятся блокировщиком выше — не вмешиваемся
+    if (isPinchZoomed()) return;
+
+    const item = e.target.closest('.item');
+    if (!item || e.target.closest('.item--sku-show')) return;
+
+    const activeLi = item.querySelector('.item--sku-show li.__active[data-sku-id]');
+    const skuId = activeLi && activeLi.dataset.skuId;
+    if (!skuId) return;
+
+    const link = findClickedCatalogLink(e.target);
+    if (!link || !item.contains(link)) return;
+
+    const href = link.getAttribute('href');
+    if (!href) return;
+
+    let url;
+    try {
+      url = new URL(href, window.location.href);
+    } catch (_) {
+      return;
+    }
+
+    if (url.searchParams.has('SKU')) return;
+    url.searchParams.set('SKU', skuId);
 
     // Сохраняем относительность ссылки, если она была относительной
     const isAbsolute = /^([a-z]+:)?\/\//i.test(href);

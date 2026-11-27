@@ -2982,6 +2982,7 @@ body.__pinch-zoomed .nav--next {
 
 .popup--images li {
   flex-shrink: 0;
+  cursor: pointer;
 }
 
 .popup--images img {
@@ -2991,7 +2992,6 @@ body.__pinch-zoomed .nav--next {
   object-fit: contain;
   border: var(--standart-border);
   border-radius: var(--small-image-radius);
-  cursor: pointer;
   transition: border-color 0.2s ease;
 }
 
@@ -3004,7 +3004,7 @@ body.__pinch-zoomed .nav--next {
 }
 
 @media (hover: hover) {
-  .popup--images img:hover {
+  .popup--images li:hover img {
     border-color: var(--standart-border-color-hover);
   }
 }
