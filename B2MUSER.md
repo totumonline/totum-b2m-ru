@@ -24,6 +24,12 @@ The section «Поля таблиц» at the end of a page gives the `name` of t
 | topic | page | tables |
 |---|---|---|
 | Products and services | `user/products` | `b2m___items` «Товары», `b2m___item` «Товар» |
+| Product images and videos | `user/product-images` | `b2m___product_images` «Картинки товаров» |
+| Product documents (files of the product page) | `user/product-documents` | `b2m___product_documents` «Документы товаров» |
+| Packaging: places, dimensions, weight, fragile | `user/shipping-dimensions` | `b2m___shipping_dimensions` «Размеры упаковки» |
+| Product features and catalog filters | `user/product-features` | `b2m___product_features`, `b2m___features`, `b2m___features_group`, `b2m___features_uniq_values` |
+| Product options, wild options, SKU show | `user/product-options` | `b2m___product_options`, `b2m___options`, `b2m___options_group`, `b2m___option_values` |
+| SKU: creating from options, prices, level and quantity prices, points, stock and its tracking | `user/sku` | `b2m___sku` «SKU / Цены» |
 | HTML fields: allowed tags, headings by place, line breaks and indents (always format the HTML you write) | `user/html-formatting` | HTML fields of products, pages, brands, catalog, collections, banners, galleries |
 
 Before writing HTML into any field read `user/html-formatting`: only the allowed tags, the headings of the place, line breaks and indents like `extTidy`.

@@ -199,7 +199,7 @@ class ProductImageGallery {
    */
   initThumbnailClicks() {
     this.thumbnails.forEach((thumb, index) => {
-      thumb.addEventListener('click', () => {
+      thumb.closest('li').addEventListener('click', () => {
         this.scrollToImage(index);
       });
     });

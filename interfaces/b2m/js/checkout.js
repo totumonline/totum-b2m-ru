@@ -1293,6 +1293,7 @@ document.addEventListener('DOMContentLoaded', () => {
 /**
  * Checkout Push To Order
  * Клик по summary--checkout без __blocked, __loading и __error отправляет CHECKOUT_NUM на /post-endpoints/checkout/pushToOrder
+ * Если в адресной строке 1_CLICK=true — в POST добавляется 1_CLICK=true
  * Ответ — json {order, sha}: order из 8 букв-цифр (например 6b4c7ace) — успех, sha — список sha оформленных позиций,
  * они удаляются из LS.cart, примененный промокод удаляется из sessionStorage.cart_promo (CART_PROMO_STORAGE_KEY из cart.js),
  * после чего переход на /order/CHECKOUT_NUM, кнопка остается заблокированной до перехода
@@ -1382,6 +1383,7 @@ async function pushCheckoutToOrder(btn) {
 
   const body = new FormData();
   body.append('CHECKOUT_NUM', checkoutNum);
+  if (new URLSearchParams(window.location.search).get('1_CLICK') === 'true') body.append('1_CLICK', 'true');
 
   checkoutBusyStart();
 

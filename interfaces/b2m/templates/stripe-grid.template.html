@@ -38,11 +38,17 @@ __list_gallery_article
       </div>
       {__gallery_additional_links}
     </div>
-    <div class="stripe-grid--item--image">
-      <img lazy-src="{gallery_scroll_image}" alt="{gallery_scroll_title}">
-    </div>
+    {__gallery_scroll_image}
   </a>
 </article>
+
+<!--##########
+__gallery_scroll_image
+##########-->
+
+<div class="stripe-grid--item--image">
+  <img lazy-src="{gallery_scroll_image}" alt="{gallery_scroll_title}">
+</div>
 
 <!--##########
 __gallery_subtitle
