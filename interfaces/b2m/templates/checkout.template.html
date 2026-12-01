@@ -84,10 +84,6 @@ main
                   <input type="text" placeholder="Этаж" autocomplete="off" value="{floor}" maxlength="300">
                   <button type="button" class="__clear" tabindex="-1" aria-label="Очистить поле «Этаж»"><i class="fa-solid fa-xmark"></i></button>
                 </div>
-                <div class="---checkout-input--block" id="comment">
-                  <input type="text" placeholder="Комментарий к заказу" autocomplete="off" value="{comment}" maxlength="300">
-                  <button type="button" class="__clear" tabindex="-1" aria-label="Очистить поле «Комментарий к заказу»"><i class="fa-solid fa-xmark"></i></button>
-                </div>
               </div>
 
               <div class="---steps--delivery--date">
@@ -144,6 +140,10 @@ main
                   <input type="text" placeholder="ИНН" autocomplete="off" value="{company_taxid}" maxlength="300">
                   <button type="button" class="__clear" tabindex="-1" aria-label="Очистить поле «ИНН»"><i class="fa-solid fa-xmark"></i></button>
                 </div>
+              </div>
+              <div class="---checkout-input--block" id="comment">
+                <textarea rows="3" placeholder="Комментарий к заказу" autocomplete="off" maxlength="300">{comment}</textarea>
+                <button type="button" class="__clear" tabindex="-1" aria-label="Очистить поле «Комментарий к заказу»"><i class="fa-solid fa-xmark"></i></button>
               </div>
             </section>
 
@@ -207,6 +207,7 @@ main
             <div class="summary--selected--payment">Оплата: <span></span></div>
           </div>
           <button class="summary--checkout main-button __blocked" type="button">{checkout_button_text}</button>
+          {__summary_capcha}
           <div class="summary--info"><i class="fa-solid fa-head-side-cough"></i></div>
           <div class="summary--timer __hidden"><i class="fa-solid fa-hourglass-end"></i><div>Пожалуйста, закончите оформление заказа за <b class="summary--timer--value"></b></div></div>
           <div class="summary--terms">
@@ -342,6 +343,12 @@ __list_addresses_more
 ##########-->
 
 <div class="---customer-address--more {more_hidden} {more_marker}" data-value="{data_more_value}">{more_text}</div>
+
+<!--##########
+__summary_capcha
+##########-->
+
+<div class="summary--capcha" data-sitekey="{yandex_capcha_public_key}"></div>
 
 <!--##########
 __summary_payment
