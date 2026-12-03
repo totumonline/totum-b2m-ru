@@ -10221,6 +10221,10 @@ body.__pinch-zoomed .---stripe-custom-item-small--title {
   margin-right: var(--base-padding);
 }
 
+.---collection-item--price.__hidden {
+  display: none;
+}
+
 /* ########## SCROLLER ########## */
 
 .banner {
@@ -19671,6 +19675,7 @@ body.__pinch-zoomed .configurator--open-button {
 .account--account-title--h1--block {
   display: flex;
   flex-direction: column;
+  flex-grow: 1;
   gap: 8px;
   min-width: 300px;
 }
@@ -19707,6 +19712,35 @@ body.__pinch-zoomed .configurator--open-button {
   border-color: #333333;
 }
 
+.account--account-title--user-points {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.account--account-title--user-tel + .account--account-title--user-points {
+  padding-top: 12px;
+}
+
+.account--account-title--user-points--title {
+  font-family: var(--title-font);
+  font-size: calc(1rem + 8px + var(--title-size-adjustment));
+  font-weight: calc(var(--font-weight-500) + var(--title-font-weight-adjustment));
+}
+
+.account--account-title--user-points--title::after {
+  content: "\f51e";
+  font-family: var(--icon-font-family);
+  font-weight: var(--icon-font-weight-solid);
+  font-size: 0.9em;
+  margin-left: 8px;
+  color: var(--accent-color);
+}
+
+.account--account-title--user-points--html {
+  overflow-wrap: break-word;
+}
+
 .account--account-title--block h1 {
   font-family: var(--title-font);
   font-size: clamp(calc(1rem + 10px + var(--title-size-adjustment) * 3), calc(4vw + var(--title-size-adjustment) * 3), calc(1rem + 32px + var(--title-size-adjustment) * 3));
@@ -19728,6 +19762,18 @@ body.__pinch-zoomed .configurator--open-button {
 }
 
 .account--title--block.__white_poster .account--account-title--user-level {
+  color: var(--text-color-white);
+}
+
+.account--title--block.__white_poster .account--account-title--user-points {
+  color: var(--text-color-white);
+}
+
+.account--title--block.__white_poster .account--account-title--user-points--title::after {
+  color: var(--text-color-white);
+}
+
+.account--title--block.__white_poster .account--account-title--user-points--html a {
   color: var(--text-color-white);
 }
 

@@ -204,3 +204,6 @@
 [204]: /user/orders#orders-reserve-verified
 [205]: /user/elements#elements-user-html
 [206]: /user/settings#settings-cdn-nginx
+[207]: /user/prefilters
+[208]: /user/prefilters#prefilters-types
+[209]: /user/stock#stock-priority

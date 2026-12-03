@@ -18,7 +18,7 @@ The instructions of B2M are **not in MCP**: `search_docs` / `read_docs` find onl
 
 Links `[text][N]` in the pages — the line `[N]: /<section>/<page>#anchor` of `https://<host>/b2mdocs/b2mlinks.md`
 (e.g. `[4]: /user/products#products-active` → `https://<host>/b2mdocs/user/products.md`, the heading with `<a name="products-active">`).
-The section «Поля таблиц» at the end of a page gives the `name` of the fields for the MCP tools.
+The section «Поля таблиц» at the end of a page gives the `name` of the fields for the MCP tools, the section «Префильтры» before it — the `name` and the values of the prefilters (`filters` of the MCP tools; common rules — `user/prefilters`).
 
 ## Topics
 | topic | page | tables |

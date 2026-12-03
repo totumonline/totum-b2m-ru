@@ -197,6 +197,12 @@ add_header Content-Security-Policy "frame-ancestors 'self'; img-src 'self' data:
 
 + **Показывать старую цену для уровней** — если у покупателя действует цена его [уровня][50], а своей старой цены у товара нет, старой ценой показывается цена без скидки уровня.
 
++ **Показывать баллы в ЛК** — вверху страниц личного кабинета, под уровнем покупателя, выводится «Мои баллы» с балансом [баллов][130] покупателя — в том числе нулевым. Базово выключено.
+
++ **HTML в блоке баллов в ЛК** — выводится под «Мои баллы»: например, как начисляются баллы и на что их можно потратить. Работает, только если включено `Показывать баллы в ЛК`; если пусто, показывается только баланс. Как оформлять — [Рекомендуемое форматирование HTML-полей][19].
+
+> `HTML в блоке баллов в ЛК` выводится **без санитайзинга**, как задан: доступ к настройке должен быть только у администратора.
+
 > По российскому законодательству авторизация через нероссийские почтовые сервисы недопустима, поэтому токены базово выключены. Пароль покупатель может восстановить и без них.
 
 ### <a name="settings-captcha"></a>Капча
@@ -309,6 +315,7 @@ add_header Content-Security-Policy "frame-ancestors 'self'; img-src 'self' data:
 | Авторизация | `h_auth_email_placeholder`, `h_2fa_code_placeholder`, `h_registration_html`, `h_allow_tokens`, `h_resend_interval` | |
 | Капча | `h_yandex_capcha_public_key`, `h_yandex_capcha_server_key`, `h_checkout_capcha` | `h_checkout_capcha` — капча в чекауте |
 | Уровень покупателя, старая цена для уровней | `h_show_customer_level`, `h_show_old_price_for_levels` | `all`, `without_base`, `none` |
+| Показывать баллы в ЛК, HTML в блоке баллов в ЛК | `h_show_customer_points`, `h_customer_points_html` | HTML без санитайзинга |
 | Корзина, промокоды | `h_cart_limit`, `h_promo_codes`, `h_promo_quantity`, `h_promo_zero_in_cart` | количество предложений 1–4 |
 | Тексты корзины и кнопки чекаута | `h_checkout_button_text`, `h_checkout_button_text_on_request`, `h_on_request_cart_text` | |
 | Доставка и комиссия в стоимости | `h_delivery_cost_inside`, `h_payment_fee_inside` | |
