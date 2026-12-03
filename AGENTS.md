@@ -1,5 +1,41 @@
 # AGENTS.md
 
+## First connection — do this first
+If you are not connected to the MCP of this store yet (you have no Totum tools), do not send the user to the docs of Claude / OpenAI
+and do not write long instructions. **Never ask for the password in the chat**: the password is typed by the user in their own terminal only.
+Tell the user only this, in their language:
+
+1. Log in to the store as `admin` and open the table «Пользователи» (Users).
+2. It already has switched off agent users with the role «Владелец магазина» (Store owner): `claude`, `codex`, `kimi`, `antigravity`.
+   In the row of your agent switch on «Вкл.» (On) and set «Пароль» (Password).
+3. Run the command below in your terminal: it asks for the login and the password and connects me. Do not send the password to the chat.
+
+Give the user one command — only for your own client, with `<host>` replaced by the address of the store (ask for the address if you do not know it; it is not a secret).
+Every command starts with the same prompt (works in bash and zsh; the password is not shown while typed):
+`printf 'Login: '; read L; printf 'Password: '; stty -echo; read P; stty echo; echo; B64=$(printf '%s:%s' "$L" "$P" | base64 | tr -d '\n');`
+
+Claude Code:
+```bash
+printf 'Login: '; read L; printf 'Password: '; stty -echo; read P; stty echo; echo; B64=$(printf '%s:%s' "$L" "$P" | base64 | tr -d '\n'); claude mcp add --transport http b2m https://<host>/MCP/ --header "Authorization: Basic $B64"
+```
+Codex:
+```bash
+printf 'Login: '; read L; printf 'Password: '; stty -echo; read P; stty echo; echo; B64=$(printf '%s:%s' "$L" "$P" | base64 | tr -d '\n'); printf '\n[mcp_servers.b2m]\nurl = "https://<host>/MCP/"\nhttp_headers = { "Authorization" = "Basic %s" }\n' "$B64" >> ~/.codex/config.toml
+```
+Kimi Code CLI — the command prints the config, the user adds it to `~/.kimi-code/mcp.json` (user level):
+```bash
+printf 'Login: '; read L; printf 'Password: '; stty -echo; read P; stty echo; echo; B64=$(printf '%s:%s' "$L" "$P" | base64 | tr -d '\n'); printf '{"mcpServers": {"b2m": {"url": "https://<host>/MCP/", "headers": {"Authorization": "Basic %s"}}}}\n' "$B64"
+```
+Antigravity — the command prints the config, the user adds it to `~/.gemini/config/mcp_config.json`
+(in the IDE: «…» of the agent panel → MCP Servers → Manage MCP Servers → View raw config):
+```bash
+printf 'Login: '; read L; printf 'Password: '; stty -echo; read P; stty echo; echo; B64=$(printf '%s:%s' "$L" "$P" | base64 | tr -d '\n'); printf '{"mcpServers": {"b2m": {"serverUrl": "https://<host>/MCP/", "headers": {"Authorization": "Basic %s"}}}}\n' "$B64"
+```
+If the config file already has `mcpServers`, only the entry `"b2m": {…}` is added into it.
+On Windows without bash give the same in PowerShell (`Read-Host -AsSecureString` for the password).
+
+Then tell the user in one line to restart the session if the client loads MCP servers only at start, and check the connection with `list_tables`.
+
 **This is the B2M version of Totum — an agent platform for online stores.**
 Besides the standard Totum documents below, read the B2M document for your role (server links are relative symlinks `http/B2M*.md` committed to the repo):
 | agent role | repo | server |

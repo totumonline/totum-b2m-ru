@@ -264,10 +264,21 @@ __review_answer
 __user_level
 ##########-->
 
-<div class="account--account-title--user-level">
-  <ul>
-    {__list_user_levels}
-  </ul>
+<div class="account--account-title--user-level--block">
+  <div class="account--account-title--user-level">
+    <ul>
+      {__list_user_levels}
+    </ul>
+  </div>
+  {__user_level_html}
+</div>
+
+<!--##########
+__user_level_html
+##########-->
+
+<div class="account--account-title--user-level--html">
+  <div class="elements-medium-text">{user_level_html}</div>
 </div>
 
 <!--##########

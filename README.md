@@ -1,174 +1,156 @@
-# Self‑hosted database with built‑in language to create internal tools with ease
+# B2M — полностью агентная платформа для интернет-магазина
 
-Universal UI, simple code-based logic, automatic actions, access rights, logging, API and lots of other stuff 👍
+Магазин, который может самостоятельно собрать, наполнить и вести ИИ-агент 🤖
 
-For rapid construction of business applications 💪 👀
+Витрина, каталог, контент, доставки, склад, оплаты и SEO — всё в одной системе на вашем сервере 🎉
 
-On your server, easy to learn and scalable with business growth 🎉
+## Установка и документация
 
-**— Totum** — a hybrid of database and spreadsheet.
-
-**— Ready-made frontend** — for desktops and mobile devices.
-
-**— Small-code** — simple syntax that is easy to learn.
-
-**— Documentation and training course** — first working table in 30 min.
-
-**— WEB, open-source** — is installed on your own server.
-
-**— API** —  integrate with anything.
-
-Site — [totum.online](https://totum.online)
-
-## Install and docs
-
-1-Click native install on Ubuntu 26.04 LTS `ONLY FOR CLEAR SYSTEMS` — [docs.totum.online/ubuntu](https://docs.totum.online/ubuntu)
+Установка в 1 клик на Ubuntu 26.04 LTS `ТОЛЬКО ДЛЯ ЧИСТЫХ СИСТЕМ` — [docs.totum.online/ubuntu](https://docs.totum.online/ubuntu)
 ```
 sudo curl -O https://raw.githubusercontent.com/totumonline/totum-b2m-ru/b2m/totum/moduls/install/b2m_autoinstall.sh && sudo bash b2m_autoinstall.sh
 ```
-Avaliable lang: `EN`, `RU`, `ES`, `DE`
+Язык: `RU`
 
-Documentaion — [docs.totum.online](https://docs.totum.online)
+> Для установки требуется реальный зарегистрированный домен любого уровня
 
-Training course — [docs.totum.online/training-course](https://docs.totum.online/training-course) 🚀
+> При установке будет выдана временная 2-х недельная лицензия
+
+Сайт — [totum.online](https://totum.online)
+
+Демо-магазин — [b2m.totum.online](https://b2m.totum.online)
+
+Документация — [docs.totum.online](https://docs.totum.online)
 
 Email — `totum at totum.online`
 
-## Interface
+## Коротко
 
-![main](https://github.com/totumonline/totum-mit/assets/55755565/a2dcf16f-a393-4efe-b3d7-c4b91dd7d97c)
+**— Агентная** — всю работу может делать агент через MCP (Claude, Codex, Kimi, Antigravity, любой другой подходящего уровня).
 
-## Using
+**— Контентная** — максимум возможностей для контентного взаимодействия с покупателем.
 
-`Data` > `Processing` > `Actions` > `Exchange` > `Reports` > `Accesses` > `Logs`
+**— Быстрая** — лёгкие страницы и оптимизированная отдача.
 
-+ Production management
-+ Cadastre accounting
-+ Financial accounting
-+ Order management
-+ Stocks
-+ CRM
-+ Equipment inventory
-+ ...
+**— Мобильная** — ощущается как приложение, а не сайт.
 
-## All you need is a browser
+**— Полнофункциональная** — от каталога и корзины до склада и доставок.
 
-Development and operation are in the same environment.
+**— SEO-ready** — готова к продвижению сразу после запуска.
 
-Tables, fields and their settings are created and managed with the mouse.
+**— Платформа разработки** — бэк, на котором агент дорабатывает логику магазина.
 
-The developer can instantly hide the developer UI elements to see what the solution looks like for the user or switch to a specific user and perform an action from that user.
+**— Self-hosted** — устанавливается на ваш сервер.
 
-## Program the logic with simple codes
+## Агент делает всю работу через MCP
 
-Totum is written in `PHP` but is internally programming with its own language — `totum code`.
+B2M изначально спроектирована как многопользовательская система для одновременной работы людей и ИИ-агентов.
 
-**This makes development on Totum possible for non-programmers.**
+Через MCP агент получает доступ ко всему магазину с правами своей роли:
 
-In most fields, the codes are small — up to 5-10 lines.
++ заводит и редактирует товары, категории и характеристики
++ наполняет страницы, баннеры и описания
++ настраивает доставки, оплаты и цены
++ ведёт заказы и складские остатки
++ дорабатывает логику магазина
 
-Totum provides highlighting, searching and substitution of table and field addresses, variables and functions, and autofills parameters.
+Человеку остаётся ставить задачи и проверять результат 👌
 
-Codes are linked to fields and separated by action types:
+![B2M](https://totum.totum.online/fls/365_742_file.jpg)
 
-— ones `calculate the value` similar to the formulas in Excel.
+## Контент, который продаёт
 
-— others, follow the changes and `execute the actions`.
+B2M ориентирована на максимальные возможности контентного взаимодействия с покупателем.
 
-— the third type is responsible for `appearance` depending on conditions.
++ **Графика в высоком разрешении** — с настраиваемым сжатием под нужный баланс качества и веса.
++ **Видео** — видеобаннеры, видео для каталогов и страниц, видео для товаров.
++ **CDN-подготовка** — медиа готовы к раздаче через CDN.
 
+## Быстрая и SEO-ready
 
+**Кэш by design** — никакой возни с прогревом. HTML-страницы генерируются заранее и хранятся готовыми к моментальной отдаче.
+
+Магазин с первого дня готов к работе с поисковыми системами.
+
+## Широкий диапазон дизайнов
+
+Внешний вид магазина настраивается под бренд и задачу — от супермаркетов до монобрендовых магазинов с 10 уникальными товарами.
+
+**Разное представление карточки товара** — для каждого товара настраивается полная или сокращённая карточка, раскладка картинок и их крупность.
+
+**Мобильный UX близкий к нативному приложению** — на телефонах и планшетах магазин ощущается как приложение, а не как сайт.
+
+## Торговля «под ключ»
+
++ **Расширенная система характеристик, фильтров, опций и SKU** — каталог любой сложности.
++ **Минимальные объёмы, кратность и упаковки** — продажа так, как товар реально отгружается.
++ **Уровни цен и скидки за объём** — оптовые и розничные условия в одном магазине.
++ **Расширенные механизмы расчёта доставок** — гибкие правила под ваши условия и зоны.
++ **Складской учёт** — остатки и движение товаров в той же системе, что и витрина.
++ **Готовые интеграции с платёжными системами** — подключаются без разработки.
++ **Готовые интеграции с системами доставки** — расчёт и оформление отправлений.
++ **Интеграции с маркетплейсами** — `в работе`.
+
+## Промо и скидки
+
+Промоакции и скидки настраиваются гибко и работают вместе с уровнями цен и скидками за объём.
+
+## Поиск
+
+Поиск находит товары по названиям — даже с опечатками и по синонимам — и ищет по разделам каталога.
+
+## Бэк — полноценная платформа разработки
+
+B2M построена на [Totum](https://platform.totum.online) — гибриде базы данных и электронной таблицы со своим языком `totum code`.
+
+Логика магазина — это таблицы, поля и короткие коды, которые агент читает, понимает и меняет так же, как человек в браузере.
+
+Структура платформы и сокращённый язык позволяют агенту решать сложные задачи в 5–6 раз меньшем объёме контекста и с минимальными затратами токенов.
+
+За производительность, интерфейс и безопасность отвечает сама структура платформы.
+
++ Права доступа на уровне ролей, таблиц и полей — в том числе для агента.
++ Логирование всех изменений.
++ Атомарные транзакции: если в цепочке действий возникает ошибка — отменяется вся цепочка.
++ Параллельная работа: если два пользователя (или агента) меняют одну таблицу одновременно, действие второго автоматически перезапускается.
++ API для обмена данными с любыми системами.
+
+## Перки 📣
+
+### Ваш магазин — на вашем сервере
+
+Все данные о товарах, заказах и покупателях хранятся у вас. Вы сами определяете политику доступа и то, что уходит за периметр.
+
+Полная копия магазина остаётся у вас — вы не зависите от доступности серверов разработчика и можете дорабатывать решение под себя.
+
+### Без процента с продаж
+
+Платформа не берёт комиссию с оборота — рост продаж не увеличивает стоимость владения.
+
+### Доработки без команды разработчиков
+
+Новую функцию, отчёт или интеграцию можно поручить агенту — он работает в той же среде, что и магазин.
+
+### Растёт вместе с бизнесом
+
+В основе — PostgreSQL, который можно кластеризовать на несколько серверов.
+
+## Установка и документация
+
+Установка в 1 клик на Ubuntu 26.04 LTS `ТОЛЬКО ДЛЯ ЧИСТЫХ СИСТЕМ` — [docs.totum.online/ubuntu](https://docs.totum.online/ubuntu)
 ```
-// Example of calculating value code
-
-= : listSum(list: $list) + #fixed_costs
-
-list: selectList(table: 'orders'; field: 'cost'; where: 'number' = $listNumbers)
-
-listNumbers: selectList(table: 'orders'; field: 'number'; where: 'date' >= #first_day_months; where: 'orderStatus' = #final_status)
+sudo curl -O https://raw.githubusercontent.com/totumonline/totum-b2m-ru/b2m/totum/moduls/install/b2m_autoinstall.sh && sudo bash b2m_autoinstall.sh
 ```
+Язык: `RU`
 
+> Для установки требуется реальный зарегистрированный домен любого уровня
 
-You can implement complex logic, even with the lowest programming skills. You will be able to understand it with — [the free training course](https://docs.totum.online/training-course) 👌
+> При установке будет выдана временная 2-х недельная лицензия
 
-## Database as interface - x10 to development speed 🏃💨
+Сайт — [totum.online](https://totum.online)
 
-Use a variety of ready-made elements:
+Демо-магазин — [b2m.totum.online](https://b2m.totum.online)
 
-+ Strings
-+ Numbers
-+ Checkboxes
-+ Buttons
-+ Dropdown lists
-+ Trees
-+ Dates
-+ Files (in PRO)
-+ Charts
-
-![fields](https://github.com/totumonline/totum-mit/assets/55755565/2fb48dd6-706b-4fec-aed6-464eaeea7ece)
-
-## And a few more details... 👀
-
-Don't worry about concurrent access — transactions are atomic
-
-**All actions line up in chains:** if a cancellation or error occurs while the chain is in progress — the whole chain will be cancelled.
-
-**You can work in parallel:** if two users make a changes to the same table at the same time, the action saved by the second one will automatically restart.
-
-## API, for any interaction
-
-Open and customisable API allows data to be exchanged with any system for both input and output.
-
-Exchange data with Totum via `POST` in `JSON` format.
-
-Call to a third-party server directly from `totum-code`.
-
-Write your own microservice on `totum-code` responding to `GET/POST` requests.
-
-You will be able to write integrations with the website, bank, messengers and any other services working in `web`.
-
-## Perks 📣
-
-### Free
-
-The Community version of Totum is distributed under an MIT-licence. Free for any type of use!
-
-### All information can be located in the company's secure network
-
-Totum is self hosted. You can set up any access policies for the server you manage yourself.
-
-You also control what can be transmitted outside of this contour and what cannot.
-
-### A copy of Totum will stay with you forever
-
-You make a full copy of all platform scripts to your own server — you are not dependent on the availability of the developers servers, and you can modify the platform code as needed.
-
-### Totum is scalable
-
-In the event of dramatic success and large-scale growth of your database, the Totum solution will stand up to the load.
-
-Even if some elements of the solution turn out to be designed for a lower load — you can modify them without rewriting the whole solution.
-
-In addition, the database underlying Totum allows it to be clustered across multiple servers, including in large certified clouds.
-
-## Technical basis (double elefant)
-
-![postgres](https://totum.totum.online/fls/365_262_file.png)  ![php]( https://totum.totum.online/fls/365_261_file.png)
-
-+ Open source code in PHP.
-
-+ PostgreSQL database.
-
-+ Installation on your own server.
-
-+ Easy interaction with other software products via a simple API.
-
-## How to try?
-
-Site — [totum.online](https://totum.online)
-
-Documentation — [docs.totum.online](https://docs.totum.online)
-
-Training course — [docs.totum.online/training-course](https://docs.totum.online/training-course) 🚀
+Документация — [docs.totum.online](https://docs.totum.online)
 
 Email — `totum at totum.online`

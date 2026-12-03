@@ -19690,7 +19690,10 @@ body.__pinch-zoomed .configurator--open-button {
   overflow-wrap: break-word;
 }
 
-.account--account-title--user-level {
+.account--account-title--user-level--block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   padding: 20px 0;
 }
 
@@ -19710,6 +19713,10 @@ body.__pinch-zoomed .configurator--open-button {
 
 .account--title--block:not(.__white_poster) .account--account-title--user-level li {
   border-color: #333333;
+}
+
+.account--account-title--user-level--html {
+  overflow-wrap: break-word;
 }
 
 .account--account-title--user-points {
@@ -19761,7 +19768,11 @@ body.__pinch-zoomed .configurator--open-button {
   color: var(--text-color-white);
 }
 
-.account--title--block.__white_poster .account--account-title--user-level {
+.account--title--block.__white_poster .account--account-title--user-level--block {
+  color: var(--text-color-white);
+}
+
+.account--title--block.__white_poster .account--account-title--user-level--html a {
   color: var(--text-color-white);
 }
 
