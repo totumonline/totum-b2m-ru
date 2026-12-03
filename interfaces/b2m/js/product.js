@@ -199,7 +199,7 @@ class ProductImageGallery {
    */
   initThumbnailClicks() {
     this.thumbnails.forEach((thumb, index) => {
-      thumb.addEventListener('click', () => {
+      thumb.closest('li').addEventListener('click', () => {
         this.scrollToImage(index);
       });
     });
@@ -746,7 +746,7 @@ class ProductImageGallery {
     const closeBtn = this.popup.querySelector('.popup--close');
     const prevBtn = this.popup.querySelector('.popup--nav--prev');
     const nextBtn = this.popup.querySelector('.popup--nav--next');
-    const thumbnails = this.popup.querySelectorAll('.popup--images img');
+    const thumbnails = this.popup.querySelectorAll('.popup--images li');
     
     // Закрытие по кнопке
     closeBtn.addEventListener('click', () => this.closePopup());

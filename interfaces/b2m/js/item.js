@@ -838,7 +838,7 @@ function initScrollers(root) {
   
   function isVisible(el) {
     const rect = el.getBoundingClientRect();
-    return rect.top < window.innerHeight + 100 && rect.bottom > -100;
+    return rect.top < window.innerHeight + 300 && rect.bottom > -300;
   }
   
   function findFirstVisible() {
@@ -886,7 +886,7 @@ function initScrollers(root) {
                   observer.disconnect();
                   initNextScroller();
                 }
-              }, 200);
+              }, 67);
             } else if (entry.target === pendingElement) {
               // Ожидаемый элемент вышел из viewport — отменяем
               if (pendingTimer) clearTimeout(pendingTimer);
@@ -894,7 +894,7 @@ function initScrollers(root) {
               pendingTimer = null;
             }
           }
-        }, { rootMargin: '100px 0px' });
+        }, { rootMargin: '300px 0px' });
       }
       
       // Наблюдаем за всеми неинициализированными

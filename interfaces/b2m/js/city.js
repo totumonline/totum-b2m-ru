@@ -83,8 +83,36 @@ async function openCityPanel(source) {
   await loadCityTemplate(panel);
 
   panel.classList.add('__active');
+  focusCitySearchInput(panel);
+}
+
+/**
+ * Фокус на поиске города при открытии панели
+ * iOS: focus() во время выезда панели (поле еще за правым краем, translateX(100%)) открывает клавиатуру
+ *   и прокручивает viewport к полю — панель едет по диагонали, поверх корзины смещается вверх.
+ *   Клавиатуру открывает временный невидимый fixed input на высоте поля (в рамках жеста пользователя),
+ *   фокус переносится на поле без прокрутки после выезда панели (как в mobile-search-panel, header.js)
+ */
+function focusCitySearchInput(panel) {
   const input = panel.querySelector('#city-search-input');
-  if (input) input.focus();
+  if (!input) return;
+
+  if (!/iPad|iPhone|iPod/.test(navigator.userAgent)) {
+    input.focus();
+    return;
+  }
+
+  const tempInput = document.createElement('input');
+  tempInput.tabIndex = -1;
+  tempInput.setAttribute('aria-hidden', 'true');
+  tempInput.style.cssText = `position: fixed; top: ${input.getBoundingClientRect().top}px; left: 50%; width: 1px; height: 0; padding: 0; border: 0; opacity: 0; font-size: 16px;`;
+  document.body.appendChild(tempInput);
+  tempInput.focus({ preventScroll: true });
+
+  setTimeout(() => {
+    if (panel.classList.contains('__active')) input.focus({ preventScroll: true });
+    tempInput.remove();
+  }, 350);
 }
 
 /**

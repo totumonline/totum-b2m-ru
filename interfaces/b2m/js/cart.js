@@ -14,6 +14,7 @@ const CART_DELIVERY_ENDPOINT_URL = '/post-endpoints/cartDelivery';
 const CHECKOUT_PAGE_URL = '/checkout/';
 const CART_EXCLUDED_STORAGE_KEY = 'cart_excluded';
 const CART_PROMO_STORAGE_KEY = 'cart_promo';
+const CART_PROMO_RESET_STORAGE_KEY = 'cart_promo_reset';
 const CART_DELIVERY_STORAGE_KEY = 'cart_delivery_id';
 const DELIVERY_LOADING_MIN_MS = 1000;
 const PROMO_DESCRIPTION_ENDPOINT_URL = '/get-endpoints/promoDescription';
@@ -1787,8 +1788,7 @@ document.addEventListener('DOMContentLoaded', () => {
    */
   let cartPanelReloadTimer = null;
 
-  window.addEventListener('storage', (e) => {
-    if (e.key !== ADD_TO_CART_CONFIG.storageKey) return;
+  function scheduleCartPanelReload() {
     if (!cartPanel || !cartPanel.classList.contains('__cart')) return;
 
     if (cartPanelReloadTimer) clearTimeout(cartPanelReloadTimer);
@@ -1797,6 +1797,36 @@ document.addEventListener('DOMContentLoaded', () => {
       cartPanelReloadTimer = null;
       if (cartPanel) loadCartTemplate(cartPanel);
     }, 200);
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (e.key !== ADD_TO_CART_CONFIG.storageKey) return;
+    scheduleCartPanelReload();
+  });
+
+  /**
+   * Cart Promo Reset
+   * cartPromo хранится в памяти страницы, поэтому одного удаления из sessionStorage после оформления заказа мало:
+   * storage по ключу cart_promo_reset (resetCartPromo в другой вкладке) сбрасывает промокод этой вкладки,
+   * на pageshow с persisted (возврат из bfcache) промокод перечитывается из sessionStorage
+   * Если промокод изменился и панель корзины открыта — она перерисовывается
+   */
+  function setCartPromoState(promo) {
+    if (promo === cartPromo) return;
+
+    cartPromo = promo;
+    scheduleCartPanelReload();
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (e.key !== CART_PROMO_RESET_STORAGE_KEY) return;
+    sessionStorage.removeItem(CART_PROMO_STORAGE_KEY);
+    setCartPromoState('');
+  });
+
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    setCartPromoState(sessionStorage.getItem(CART_PROMO_STORAGE_KEY) || '');
   });
 
   window.closeMobileCartPanel = closeCartPanel;
@@ -2044,6 +2074,19 @@ async function requestUpdateCart(cartJson) {
   }
 
   return responseJson;
+}
+
+/**
+ * Сброс примененного промокода после оформления заказа (вызывается из checkout.js)
+ * Удаляется из sessionStorage этой вкладки, остальные вкладки сбрасывают свой по изменению LS.cart_promo_reset
+ */
+function resetCartPromo() {
+  try {
+    sessionStorage.removeItem(CART_PROMO_STORAGE_KEY);
+    localStorage.setItem(CART_PROMO_RESET_STORAGE_KEY, String(Date.now()));
+  } catch (e) {
+    return;
+  }
 }
 
 /**

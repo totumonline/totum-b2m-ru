@@ -1,7 +1,8 @@
 /* Попап с отзывами:
 - клик по картинкам reviews--images или по карточкам ---review.__active
   открывает popup.__reviews-mode с двумя колонками: картинка слева, отзыв справа;
-- навигация стрелками, клавиатурой и свайпом. */
+- навигация стрелками, клавиатурой и свайпом;
+- масштабирование (pinch и двойной тап) внутри попапа запрещено. */
 
 class ReviewsPopup {
   constructor(section) {
@@ -121,7 +122,7 @@ class ReviewsPopup {
     const closeBtn = this.popup.querySelector('.popup--close');
     const prevBtn = this.popup.querySelector('.popup--nav--prev');
     const nextBtn = this.popup.querySelector('.popup--nav--next');
-    const thumbnails = this.popup.querySelectorAll('.popup--images img');
+    const thumbnails = this.popup.querySelectorAll('.popup--images li');
 
     closeBtn.addEventListener('click', () => this.closePopup());
 
@@ -157,6 +158,28 @@ class ReviewsPopup {
     });
 
     this.initSwipe();
+    this.initZoomBlock();
+  }
+
+  /* Запрет масштабирования попапа в дополнение к touch-action в CSS (iOS применяет его не всегда):
+  - touchmove несколькими пальцами и gesturestart / gesturechange отменяются;
+  - касания несколькими пальцами не доходят до document, чтобы детекция pinch-zoom в header.js
+    не ставила __pinch-zoomed, когда масштаб не меняется. */
+
+  initZoomBlock() {
+    const stopMultiTouch = (e) => {
+      if (e.touches.length < 2) return;
+      if (e.type === 'touchmove' && e.cancelable) e.preventDefault();
+      e.stopPropagation();
+    };
+
+    ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(type => {
+      this.popup.addEventListener(type, stopMultiTouch, { passive: type !== 'touchmove' });
+    });
+
+    ['gesturestart', 'gesturechange'].forEach(type => {
+      this.popup.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+    });
   }
 
   initSwipe() {
@@ -169,7 +192,8 @@ class ReviewsPopup {
     let inScrollable = false;
 
     target.addEventListener('touchstart', (e) => {
-      if (isPinchZoomed()) {
+      // Касание несколькими пальцами — не свайп
+      if (isPinchZoomed() || e.touches.length > 1) {
         tracking = false;
         return;
       }

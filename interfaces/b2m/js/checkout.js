@@ -119,11 +119,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
 /**
  * Input Clear Buttons
- * Показ/скрытие кнопки __clear во всех инпутах ---checkout-input--block
+ * Показ/скрытие кнопки __clear во всех input и textarea ---checkout-input--block
  * Очистка поля по клику на кнопку
  */
 document.addEventListener('DOMContentLoaded', () => {
-  document.querySelectorAll('.---checkout-input--block input').forEach(input => {
+  document.querySelectorAll('.---checkout-input--block :is(input, textarea)').forEach(input => {
     const block = input.closest('.---checkout-input--block');
 
     // __block приходит с сервера — поле показываем, но менять его нельзя
@@ -173,15 +173,15 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 /**
- * Comment Tab Focus
- * Tab в #comment переводит фокус в #customer-name, минуя кнопки между ними
+ * Floor Tab Focus
+ * Tab в #floor (последнее поле адреса) переводит фокус в #customer-name, минуя кнопки между ними
  */
 document.addEventListener('DOMContentLoaded', () => {
-  const commentInput = document.querySelector('#comment input');
+  const floorInput = document.querySelector('#floor input');
   const customerNameInput = document.querySelector('#customer-name input');
-  if (!commentInput || !customerNameInput) return;
+  if (!floorInput || !customerNameInput) return;
 
-  commentInput.addEventListener('keydown', (e) => {
+  floorInput.addEventListener('keydown', (e) => {
     if (e.key !== 'Tab' || e.shiftKey) return;
     e.preventDefault();
     customerNameInput.focus();
@@ -252,7 +252,7 @@ function checkoutBusyEnd() {
 
 /**
  * Checkout Data Save
- * Любое изменение инпута в ---checkout-input--block (ввод, очистка __clear, выбор сохраненного адреса)
+ * Любое изменение input или textarea в ---checkout-input--block (ввод, очистка __clear, выбор сохраненного адреса)
  * через 0.5 сек после последнего изменения отправляет значения всех инпутов на /post-endpoints/checkout/setCheckoutData
  * Ключ — id блока инпута заглавными с - замененным на _ (customer-name → CUSTOMER_NAME), плюс CHECKOUT_NUM
  * и CUSTOMER_TYPE — data-customer активной ---steps--customer--selector--button, смена __active тоже запускает отправку
@@ -273,7 +273,7 @@ async function sendCheckoutData() {
   const activeCustomerBtn = document.querySelector('.---steps--customer--selector--button.__active');
   if (activeCustomerBtn) body.append('CUSTOMER_TYPE', activeCustomerBtn.dataset.customer || '');
 
-  document.querySelectorAll('.---checkout-input--block[id] input').forEach(input => {
+  document.querySelectorAll('.---checkout-input--block[id] :is(input, textarea)').forEach(input => {
     const block = input.closest('.---checkout-input--block');
     if (block.id === 'customer-email' && !isCustomerEmailValid(input)) return;
     body.append(block.id.toUpperCase().replace(/-/g, '_'), input.value.trim());
@@ -301,7 +301,7 @@ function scheduleCheckoutDataSend() {
 }
 
 document.addEventListener('input', (e) => {
-  if (!e.target.closest('.---checkout-input--block[id] input')) return;
+  if (!e.target.closest('.---checkout-input--block[id] :is(input, textarea)')) return;
   scheduleCheckoutDataSend();
 });
 
@@ -540,7 +540,7 @@ document.addEventListener('DOMContentLoaded', () => {
  * Клик по сохранённому адресу ---customer-address заполняет поля адреса доставки
  */
 function setCheckoutInputValue(blockId, value) {
-  const input = document.querySelector(`#${blockId} input`);
+  const input = document.querySelector(`#${blockId} :is(input, textarea)`);
   if (!input || input.readOnly) return;
   input.value = value;
   input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1183,7 +1183,7 @@ function checkCustomerFilled() {
 /**
  * Checkout Block Check
  * Управляет __blocked на summary--checkout и сообщением в summary--info
- * Блокировка снимается когда delivery и customer __filled и все terms __checked
+ * Блокировка снимается когда delivery и customer __filled, все terms __checked и пройдена капча (если она есть на странице)
  */
 function updateCheckoutBlock() {
   if (isBlockedCheckout()) return;
@@ -1197,7 +1197,9 @@ function updateCheckoutBlock() {
   const requiredTerms = document.querySelectorAll('.summary--terms li.__required');
   const termsChecked = requiredTerms.length === 0 || Array.from(requiredTerms).every(li => li.classList.contains('__checked'));
 
-  const blocked = !deliveryFilled || !customerFilled || !termsChecked;
+  const capchaPassed = isCheckoutCapchaPassed();
+
+  const blocked = !deliveryFilled || !customerFilled || !termsChecked || !capchaPassed;
   btn.classList.toggle('__blocked', blocked);
 
   if (info) {
@@ -1215,11 +1217,77 @@ function updateCheckoutBlock() {
         div.innerHTML = '<b>Заполните данные покупателя:</b> заполните поля отмеченные <i class="fa-solid fa-asterisk"></i> в разделе Покупатель';
       } else if (!termsChecked) {
         div.innerHTML = '<b>Поставьте галочки:</b> на согласия отмеченные <i class="fa-solid fa-asterisk"></i> в блоке ниже';
+      } else if (checkoutCapchaFailed) {
+        div.innerHTML = '<b>Не удалось загрузить проверку:</b> обновите страницу или отключите блокировщик рекламы';
+      } else if (!capchaPassed) {
+        div.innerHTML = '<b>Подтвердите, что вы не робот:</b> пройдите проверку в блоке под кнопкой';
       }
       info.appendChild(div);
     }
   }
 }
+
+/**
+ * Checkout Capcha
+ * Виджет Яндекс SmartCaptcha в summary--capcha между summary--checkout и summary--info
+ * Блок приходит с сервера, только если включена настройка и заполнены оба ключа; публичный ключ — в data-sitekey
+ * Виджет создается через smartCaptcha.render, waitSmartCaptcha — из subscribe.js
+ * Без пройденной проверки summary--checkout остается __blocked, токен одноразовый и уходит в POST как CAPCHA
+ */
+let checkoutCapchaWidgetId = null;
+let checkoutCapchaFailed = false;
+
+/**
+ * Токен пройденной проверки, пустая строка — проверка не пройдена
+ */
+function getCheckoutCapchaToken() {
+  if (checkoutCapchaWidgetId === null || !window.smartCaptcha) return '';
+
+  return window.smartCaptcha.getResponse(checkoutCapchaWidgetId) || '';
+}
+
+/**
+ * Пройдена ли проверка: если капчи на странице нет — проходить нечего
+ */
+function isCheckoutCapchaPassed() {
+  return !document.querySelector('.summary--capcha') || getCheckoutCapchaToken() !== '';
+}
+
+/**
+ * Сброс виджета после неудачной отправки — токен уже использован, нужна новая проверка
+ */
+function resetCheckoutCapcha() {
+  if (checkoutCapchaWidgetId === null || !window.smartCaptcha) return;
+
+  window.smartCaptcha.reset(checkoutCapchaWidgetId);
+  updateCheckoutBlock();
+}
+
+/**
+ * Создание виджета, кнопка и summary--info пересчитываются при прохождении проверки и истечении токена
+ */
+async function initCheckoutCapcha() {
+  const container = document.querySelector('.summary--capcha');
+  if (!container) return;
+
+  const smartCaptcha = await waitSmartCaptcha();
+
+  if (!smartCaptcha) {
+    checkoutCapchaFailed = true; // скрипт капчи не загрузился — говорим об этом в summary--info
+    updateCheckoutBlock();
+    return;
+  }
+
+  checkoutCapchaWidgetId = smartCaptcha.render(container, {
+    sitekey: container.dataset.sitekey,
+    hl: 'ru'
+  });
+
+  smartCaptcha.subscribe(checkoutCapchaWidgetId, 'success', updateCheckoutBlock);
+  smartCaptcha.subscribe(checkoutCapchaWidgetId, 'token-expired', updateCheckoutBlock);
+}
+
+document.addEventListener('DOMContentLoaded', initCheckoutCapcha);
 
 /**
  * Checkout Timer
@@ -1293,10 +1361,11 @@ document.addEventListener('DOMContentLoaded', () => {
 /**
  * Checkout Push To Order
  * Клик по summary--checkout без __blocked, __loading и __error отправляет CHECKOUT_NUM на /post-endpoints/checkout/pushToOrder
+ * Если в адресной строке 1_CLICK=true — в POST добавляется 1_CLICK=true, если на странице есть капча — ее токен в CAPCHA
  * Ответ — json {order, sha}: order из 8 букв-цифр (например 6b4c7ace) — успех, sha — список sha оформленных позиций,
- * они удаляются из LS.cart, примененный промокод удаляется из sessionStorage.cart_promo (CART_PROMO_STORAGE_KEY из cart.js),
+ * примененный промокод сбрасывается во всех вкладках (resetCartPromo из cart.js), позиции удаляются из LS.cart,
  * после чего переход на /order/CHECKOUT_NUM, кнопка остается заблокированной до перехода
- * Любой другой ответ — ошибка, ее текст (error или весь ответ) показывается на кнопке 5 сек
+ * Любой другой ответ — ошибка, ее текст (error или весь ответ) показывается на кнопке 5 сек, капча сбрасывается
  */
 const CHECKOUT_PUSH_TO_ORDER_URL = '/post-endpoints/checkout/pushToOrder';
 const CHECKOUT_ORDER_PAGE_URL = '/order/';
@@ -1382,6 +1451,10 @@ async function pushCheckoutToOrder(btn) {
 
   const body = new FormData();
   body.append('CHECKOUT_NUM', checkoutNum);
+  if (new URLSearchParams(window.location.search).get('1_CLICK') === 'true') body.append('1_CLICK', 'true');
+
+  const capchaToken = getCheckoutCapchaToken();
+  if (capchaToken) body.append('CAPCHA', capchaToken);
 
   checkoutBusyStart();
 
@@ -1398,13 +1471,14 @@ async function pushCheckoutToOrder(btn) {
   const order = String(answer.order ?? '').trim();
 
   if (CHECKOUT_ORDER_ANSWER_PATTERN.test(order)) {
+    resetCartPromo();
     await removeOrderedFromLocalCart(answer.sha);
-    sessionStorage.removeItem(CART_PROMO_STORAGE_KEY);
     window.location.href = CHECKOUT_ORDER_PAGE_URL + encodeURIComponent(checkoutNum);
     return;
   }
 
   checkoutBusyEnd();
+  resetCheckoutCapcha();
   showCheckoutButtonError(btn, String(answer.error ?? '').trim() || 'Ошибка оформления заказа');
 }
 

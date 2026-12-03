@@ -12,6 +12,7 @@ main
             <div class="account--account-title--user-email">{user_email}</div>
             <div class="account--account-title--user-tel">{user_tel}</div>
             {__user_level}
+            {__user_points}
           </div>
           <button class="account--account-title--edit glass-button" type="button" aria-label="Редактировать профиль"><i class="fa-solid fa-pen-to-square"></i></button>
         </div>
@@ -263,10 +264,21 @@ __review_answer
 __user_level
 ##########-->
 
-<div class="account--account-title--user-level">
-  <ul>
-    {__list_user_levels}
-  </ul>
+<div class="account--account-title--user-level--block">
+  <div class="account--account-title--user-level">
+    <ul>
+      {__list_user_levels}
+    </ul>
+  </div>
+  {__user_level_html}
+</div>
+
+<!--##########
+__user_level_html
+##########-->
+
+<div class="account--account-title--user-level--html">
+  <div class="elements-medium-text">{user_level_html}</div>
 </div>
 
 <!--##########
@@ -274,6 +286,23 @@ __list_user_levels
 ##########-->
 
 <li>{user_level}</li>
+
+<!--##########
+__user_points
+##########-->
+
+<div class="account--account-title--user-points">
+  <div class="account--account-title--user-points--title">Мои баллы: {user_points}</div>
+  {__user_points_html}
+</div>
+
+<!--##########
+__user_points_html
+##########-->
+
+<div class="account--account-title--user-points--html">
+  <div class="elements-medium-text">{user_points_html}</div>
+</div>
 
 <!--##########
 __account_notification_page
