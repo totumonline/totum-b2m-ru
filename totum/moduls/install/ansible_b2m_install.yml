@@ -1022,6 +1022,14 @@
       regexp: '//protected \$interfacesSwitchedOn = true;'
       replace: 'protected $interfacesSwitchedOn = true;'
 
+  # IP2Location
+
+  - name: Unpack IP2Location BIN database
+    shell: unzip -o ip2location/db3.zip '*.BIN' -d ip2location/
+    args:
+      chdir: /home/totum/totum-pro
+    become_user: totum
+
   # Final
 
   - name: Show installation completion message

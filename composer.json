@@ -11,7 +11,8 @@
     "guzzlehttp/psr7": "^2.11",
     "symfony/console": "^7.4",
     "firebase/php-jwt": "^7.1",
-    "directorytree/imapengine": "^1.25"
+    "directorytree/imapengine": "^1.25",
+    "ip2location/ip2location-php": "^9.8"
   },
   "autoload": {
     "psr-4": {

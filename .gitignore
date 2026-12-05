@@ -38,3 +38,6 @@ FPM.totum.php.ini
 !/interfaces/b2m/elements/general/dummy.html
 /interfaces/b2m/elements/items/*
 !/interfaces/b2m/elements/items/dummy.html
+
+/ip2location/*
+!/ip2location/*.zip
