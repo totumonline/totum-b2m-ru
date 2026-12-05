@@ -940,14 +940,14 @@ window.VideoQueue = VideoQueue;
  * Page Video
  * Видео вместо бекграунда в блоке заголовка страницы:
  * data-video / data-mobile-video задаются на main, а video-элементы вставляются в
- * .catalog--title-categories--block или .page--title-categories--block
+ * .catalog--title-categories--block, .page--title-categories--block или .account--title--block
  * (на странице есть только один из них).
  * Постер остаётся в ::before под видео — видео повторяет его геометрию (выходит наверх
  * за пределы блока под шапку) и появляется поверх постера кроссфейдом через __ready.
  * Индикатор загрузки (.loading-video) тоже лежит в этом блоке
  */
 
-const PAGE_VIDEO_BLOCK_SELECTOR = '.catalog--title-categories--block, .page--title-categories--block';
+const PAGE_VIDEO_BLOCK_SELECTOR = '.catalog--title-categories--block, .page--title-categories--block, .account--title--block';
 
 function initPageVideo() {
   const main = document.querySelector('main');

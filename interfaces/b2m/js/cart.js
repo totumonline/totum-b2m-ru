@@ -508,9 +508,19 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  /**
+   * Создание панели корзины
+   * Пока шаблон корзины грузится и рассчитывается, в панели крутится шестерёнка cart--loading —
+   * renderCartTemplate заменяет её через panel.innerHTML
+   */
   function createCartPanel() {
     const panel = document.createElement('section');
     panel.className = 'mobile-right-panel __wide __scrollable __cart';
+
+    const loading = document.createElement('div');
+    loading.className = 'cart--loading';
+    loading.innerHTML = '<i class="fa-solid fa-gear"></i>';
+    panel.appendChild(loading);
 
     document.body.appendChild(panel);
 
@@ -1717,13 +1727,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   /**
    * Вставка cart--promo-result--text--description после accent, пустой html не вставляется
+   * HTML перед вставкой проходит sanitizeHTML
    */
   function insertPromoDescription(accent, html) {
     if (!html || !html.trim()) return;
 
     const description = document.createElement('div');
     description.className = 'cart--promo-result--text--description';
-    description.innerHTML = html;
+    description.innerHTML = sanitizeHTML(html);
     accent.after(description);
   }
 

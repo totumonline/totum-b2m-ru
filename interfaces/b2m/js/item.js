@@ -90,7 +90,8 @@ function applySkuMetaToItem(item, activeLi) {
   if (skuCustom != null) {
     const customEl = item.querySelector('.item--custom');
     if (customEl) {
-      customEl.innerHTML = skuCustom === '' ? '' : decodeBase64Utf8(skuCustom);
+      // HTML приходит в base64 мимо серверной очистки, поэтому чистим его перед вставкой
+      customEl.innerHTML = skuCustom === '' ? '' : sanitizeHTML(decodeBase64Utf8(skuCustom));
     }
   }
   

@@ -92,24 +92,35 @@ class ReviewsPopup {
       <div class="popup--images--block">
         <div class="popup--review-content">
           <div class="popup--main-image">
-            <img src="${data.src}" alt="${data.alt}" class="__cover">
+            <img class="__cover">
           </div>
           <div class="popup--review-detail">
             ${this.buildReviewDetail(data.reviewId)}
           </div>
         </div>
         <div class="popup--images">
-          <ul>
-            ${this.images.map((img, i) => {
-              const cls = ['__cover'];
-              if (i === index) cls.push('__active');
-              return `<li><img src="${img.src}" alt="${img.alt}" class="${cls.join(' ')}"></li>`;
-            }).join('')}
-          </ul>
+          <ul></ul>
         </div>
       </div>
       <button class="popup--nav--next" aria-label="Следующее изображение"></button>
     `;
+
+    // src и alt ставятся свойствами, а не строкой: значения из DOM уже раскодированы,
+    // и кавычка в них сломала бы разметку
+    const mainImg = this.popup.querySelector('.popup--main-image img');
+    mainImg.src = data.src;
+    mainImg.alt = data.alt;
+
+    const thumbsList = this.popup.querySelector('.popup--images ul');
+    this.images.forEach((img, i) => {
+      const li = document.createElement('li');
+      const thumb = document.createElement('img');
+      thumb.src = img.src;
+      thumb.alt = img.alt;
+      thumb.className = i === index ? '__cover __active' : '__cover';
+      li.appendChild(thumb);
+      thumbsList.appendChild(li);
+    });
 
     document.body.appendChild(this.popup);
     document.body.style.overflow = 'hidden';

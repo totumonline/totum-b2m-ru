@@ -870,7 +870,10 @@ body:has(:is(.mobile-right-panel.__active, .mobile-search-panel.__active, .heade
 
 @media (min-width: 1121px) {
   .back-to-top {
-    display: none;
+    max-width: 500px;
+    left: 50%;
+    right: auto;
+    translate: -50% 0;
   }
 }
 
@@ -1472,7 +1475,8 @@ body:has(:is(.mobile-right-panel.__active, .mobile-search-panel.__active, .heade
   font-weight: var(--font-weight-400);
   top: 2px;
   position: relative;
-  color: var(--item-link-color);
+  color: var(--text-color-gray);
+  margin-left: 2px;
 }
 
 .item--options--colors li {
@@ -1701,6 +1705,10 @@ body:has(:is(.mobile-right-panel.__active, .mobile-search-panel.__active, .heade
 .item--features--title::after {
   content: ":";
   margin-right: 5px;
+}
+
+.item--features span:not(.item--features--title) {
+  color: var(--text-color-gray);
 }
 
 @media (max-width: 600px) {
@@ -2616,11 +2624,24 @@ body.__pinch-zoomed .nav--next {
 }
 
 .catalog--title-categories--block .loading-video {
-  bottom: 10px;
+  bottom: 8px;
+  left: auto;
+  right: 10px;
+  transform: none;
 }
 
 .page--title-categories--block .loading-video {
-  bottom: 10px;
+  bottom: 8px;
+  left: auto;
+  right: 10px;
+  transform: none;
+}
+
+.account--title--block .loading-video {
+  bottom: 8px;
+  left: auto;
+  right: 10px;
+  transform: none;
 }
 
 .loading-video.__loading {
@@ -4523,8 +4544,8 @@ body.__pinch-zoomed .reviews--list {
   color: var(--link-color-white);
   font-size: 0.55em;
   position: absolute;
-  left: calc(15px + var(--size-adjustment) * 2);
-  top: calc(14px + var(--size-adjustment) * 2);
+  left: 15px;
+  top: 14px;
 }
 
 .summary--terms li > i {
@@ -5644,9 +5665,13 @@ body.__desktop-mobile-menu .mobile-submenu-panel.__active {
   transform: translateX(0);
   visibility: visible;
   pointer-events: auto;
-  transition: 
+  transition:
     transform 0.3s ease,
     visibility 0s linear 0s;
+
+  @starting-style {
+    transform: translateX(-100%);
+  }
 }
 
 body.__desktop-mobile-menu .mobile-submenu-panel--header {
@@ -5778,6 +5803,12 @@ body.__desktop-mobile-menu .mobile-right-panel .header--top-menu--contacts--drop
 body.__desktop-mobile-menu .mobile-submenu-panel--content .header--top-menu--contacts--dropdown--social-icons,
 body.__desktop-mobile-menu .mobile-right-panel .header--top-menu--contacts--dropdown--social-icons {
   gap: 15px;
+}
+
+body.__desktop-mobile-menu .mobile-submenu-panel--content .header--top-menu--contacts--dropdown--social-icons ul {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 body.__desktop-mobile-menu .mobile-submenu-panel--content .header--top-menu--contacts--dropdown--social-icons a,
@@ -6684,7 +6715,7 @@ body.__desktop-mobile-menu .mobile-right-panel .contact-item--text {
   color: var(--link-color-white);
   font-size: 7px;
   position: absolute;
-  left: calc(15px + var(--size-adjustment) * 2);
+  left: 15px;
 }
 
 .mobile-panel--content.__select::after {
@@ -7668,6 +7699,7 @@ body.__desktop-mobile-menu .header--top-menu.__mobile-active .header--quick li {
   display: inline;
   cursor: pointer;
   text-transform: lowercase;
+  user-select: none;
 }
 
 @media (hover: hover) {
@@ -13299,9 +13331,10 @@ body:not(:has(.header--main--actions--comparison)) .---params--buttons--compare-
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: 
+  transition:
     transform 0.2s ease,
     opacity 0.2s ease,
+    box-shadow 0.2s ease,
     visibility 0s linear 0.2s;
 }
 
@@ -13310,10 +13343,15 @@ body:not(:has(.header--main--actions--comparison)) .---params--buttons--compare-
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: 
+  transition:
     transform 0.2s ease,
     opacity 0.2s ease,
+    box-shadow 0.2s ease,
     visibility 0s linear 0s;
+}
+
+.---option--select-dropdown.__scroll-more {
+  box-shadow: var(--dropdown-box-shadow), inset 0 -25px 20px -20px #00000026;
 }
 
 .---option--select-dropdown ul {
@@ -13473,7 +13511,7 @@ body:not(:has(.header--main--actions--comparison)) .---params--buttons--compare-
   color: var(--link-color-white);
   font-size: 7px;
   position: absolute;
-  left: calc(15px + var(--size-adjustment) * 2);
+  left: 15px;
 }
 
 /* ########## PRODUCT -- MAIN ITEM -- PARAMS -- OPTIONS -- LIST OPTION -- ONLY ONE ########## */
@@ -15041,6 +15079,34 @@ footer {
   width: min(100%, 800px);
   max-width: 800px;
   margin: 0 auto;
+}
+
+/* ########## CART -- LOADING ########## */
+
+.cart--loading {
+  flex: 1;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 200px;
+  color: var(--transparent-button-hover);
+  opacity: 1;
+  transition: opacity 0.3s ease 0.2s;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.cart--loading i {
+  animation: cart-loading-spin 2s linear infinite;
+}
+
+@keyframes cart-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* ########## CART -- HEADER ########## */
@@ -19597,6 +19663,42 @@ body.__pinch-zoomed .configurator--open-button {
   }
 }
 
+/* ########## NOT FOUND ########## */
+
+.not-found {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 65vh;
+  padding: 60px 0;
+}
+
+.not-found--block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 30px;
+  text-align: center;
+}
+
+.not-found--code {
+  font-family: var(--title-font);
+  font-weight: calc(var(--font-weight-600) + var(--title-font-weight-adjustment));
+  font-size: clamp(84px, 17.5vw, 196px);
+  line-height: 1;
+  color: var(--accent-color);
+}
+
+.not-found--title {
+  font-size: clamp(calc(1rem + 14px), 5vw, calc(1rem + 40px));
+  text-wrap: balance;
+}
+
+.not-found--title a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 /* ########## ACCOUNT -- TITLE ########## */
 
 .account--title--block {
@@ -21553,6 +21655,14 @@ body.__pinch-zoomed .comparison--grid {
   --fa: "\f590";
 }
 
+.fa-gear {
+  --fa: "\f013";
+}
+
+.fa-hourglass-end {
+  --fa: "\f253";
+}
+
 /* ########## ICONS BRANDS ########## */
 
 .fa-cc-visa {
@@ -21593,9 +21703,5 @@ body.__pinch-zoomed .comparison--grid {
 
 .fa-square-whatsapp {
   --fa: "\f40c";
-}
-
-.fa-hourglass-end {
-  --fa: "\f253";
 }
 

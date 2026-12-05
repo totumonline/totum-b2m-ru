@@ -2,7 +2,8 @@
 /* Sticky фильтры каталога при прокрутке вверх:
    - при прокрутке вниз фильтры уезжают за край естественно;
    - при прокрутке вверх на 30px (когда фильтры не видны) - появляются sticky под header;
-   - при прокрутке вниз - отключаются и возвращаются на своё место. */
+   - при прокрутке вниз - отключаются и возвращаются на своё место;
+   - событие catalogFiltersRelease на window - мгновенно возвращает фильтры на место. */
 
 document.addEventListener('DOMContentLoaded', function() {
   const filters = document.querySelector('.catalog--filters');
@@ -19,7 +20,8 @@ document.addEventListener('DOMContentLoaded', function() {
   let filtersPlaceholder = null;
   let ticking = false;
   let pendingShowTimer = null; // Таймер отложенного показа на мобиле
-  
+  let hideTimer = null; // Таймер анимированного скрытия
+
   // Получаем высоту header-main из CSS переменной
   function getHeaderHeight() {
     const value = getComputedStyle(document.body).getPropertyValue('--header-main-height');
@@ -138,11 +140,15 @@ document.addEventListener('DOMContentLoaded', function() {
     isFiltersSticky = true;
   }
   
+  // Снятие sticky. immediate = true — мгновенно (для верха страницы), в том числе
+  // прерывает уже идущее анимированное скрытие
   function disableStickyFilters(immediate = false) {
-    if (!isFiltersSticky || isHiding) return;
-    
+    if (!isFiltersSticky) return;
+
     if (immediate) {
-      // Мгновенное скрытие (для верха страницы)
+      clearTimeout(hideTimer);
+      hideTimer = null;
+      isHiding = false;
       filters.classList.remove('__sticky-filters', '__hiding');
       isFiltersSticky = false;
       if (filtersPlaceholder) {
@@ -150,12 +156,15 @@ document.addEventListener('DOMContentLoaded', function() {
       }
       return;
     }
-    
+
+    if (isHiding) return;
+
     // Анимированное скрытие
     isHiding = true;
     filters.classList.add('__hiding');
-    
-    setTimeout(() => {
+
+    hideTimer = setTimeout(() => {
+      hideTimer = null;
       filters.classList.remove('__sticky-filters', '__hiding');
       isFiltersSticky = false;
       isHiding = false;
@@ -262,7 +271,16 @@ document.addEventListener('DOMContentLoaded', function() {
     scrollUpAccumulator = 0;
     scrollDownAccumulator = 0;
   });
-  
+
+  // Возврат фильтров на место по запросу (clearCatalogGridForReload): мгновенно снимаем sticky.
+  // Следующий скролл идёт под ignoreScrollTracking, и сам updateFiltersState его не увидит
+  window.addEventListener('catalogFiltersRelease', () => {
+    disableStickyFilters(true);
+    cancelPendingShow();
+    scrollUpAccumulator = 0;
+    scrollDownAccumulator = 0;
+  });
+
   // Обработка resize
   ResizeDispatcher.onResizeDebounced(() => {
     // Обновляем размер placeholder если sticky активен
@@ -377,6 +395,8 @@ document.addEventListener('click', (e) => {
    Если N - первая >= maxPages, все карточки с data-page <= N - maxPages удаляются, а перед сеткой
    ставится (или обновляется) кнопка backButtonClass с data-link = текущий адрес с PAGE последней
    удалённой страницы. Так в браузере остаётся не больше maxPages страниц (лимит × maxPages карточек).
+   Если удаляемая партия кончается в середине строки сетки, карточки этой строки не удаляются,
+   а получают data-page следующей страницы — оставшиеся карточки не сдвигаются по колонкам.
 */
 
 const ITEMS_MORE_SELECTOR = '.catalog--items--more, .page--items--more, .brands--items--more';
@@ -420,10 +440,38 @@ function getItemsMoreConfig(moreBlock) {
 }
 
 /**
+ * Items Pages Trim — общая строка
+ * Удаляемая партия может закончиться в середине строки сетки: тогда после удаления
+ * оставшиеся карточки этой строки сдвинутся к первой колонке, и вся сетка ниже перестроится.
+ * Строку последней удаляемой карточки определяем по текущей раскладке (top её прямоугольника;
+ * ширину экрана во время подгрузки считаем неизменной). Если в этой строке есть
+ * остающиеся карточки, удаляемые карточки этой строки не удаляются: им ставится
+ * data-page = nextPage, и они уйдут вместе со следующей страницей.
+ * Возвращает список карточек, которые удалять.
+ */
+function keepSharedRowItems(items, removeItems, nextPage) {
+  const lastRemoved = removeItems[removeItems.length - 1];
+  const rowTop = lastRemoved.getBoundingClientRect().top;
+  const isInRow = item => Math.abs(item.getBoundingClientRect().top - rowTop) < 1;
+
+  const removeSet = new Set(removeItems);
+  const rowShared = items.some(item => !removeSet.has(item) && isInRow(item));
+  if (!rowShared) return removeItems;
+
+  const rowItems = removeItems.filter(isInRow);
+  rowItems.forEach(item => item.setAttribute('data-page', String(nextPage)));
+
+  const rowSet = new Set(rowItems);
+  return removeItems.filter(item => !rowSet.has(item));
+}
+
+/**
  * Items Pages Trim
  * Удаляет из сетки ранние страницы, если загруженная PAGE отстоит от первой (data-page первой карточки)
  * на config.maxPages и более, и ставит перед сеткой кнопку config.backButtonClass
  * с data-link на последнюю удалённую страницу (текущий адрес с заменой PAGE).
+ * Карточки удаляемых страниц, стоящие в одной строке с остающимися, не удаляются,
+ * а переходят к следующей странице (keepSharedRowItems) — раскладка сетки не сдвигается.
  * Скролл компенсируется по первой оставшейся карточке — на случай, если браузер
  * не поддерживает overflow-anchor (при поддержке смещение уже нулевое).
  */
@@ -443,10 +491,13 @@ function trimItemsPages(config, itemsGrid, loadedPage) {
   if (isNaN(firstPage) || page - firstPage < config.maxPages) return;
 
   const lastRemovedPage = page - config.maxPages;
-  const removeItems = items.filter(item => {
+  let removeItems = items.filter(item => {
     const itemPage = parseInt((item.dataset.page || '').trim(), 10);
     return !isNaN(itemPage) && itemPage <= lastRemovedPage;
   });
+  if (removeItems.length === 0) return;
+
+  removeItems = keepSharedRowItems(items, removeItems, lastRemovedPage + 1);
   if (removeItems.length === 0) return;
 
   const removeSet = new Set(removeItems);
@@ -1030,16 +1081,22 @@ document.addEventListener('DOMContentLoaded', () => {
       const headerDiv = document.createElement('div');
       headerDiv.className = '---filter-range--header' + (rangeType === 'after' ? ' __after' : '');
       if (rangeUnit) {
-        headerDiv.style.setProperty('--range-unit', `"${rangeUnit}"`);
+        // единица стоит внутри CSS-строки, поэтому экранируем кавычку и обратный слеш
+        headerDiv.style.setProperty('--range-unit', `"${rangeUnit.replace(/["\\]/g, '\\$&').replace(/[\r\n]+/g, ' ')}"`);
       }
       
+      // Число для заголовка min / max: тысячи отделяются неразрывным пробелом (12 500)
+      function formatRangeNumber(num) {
+        return String(num).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      }
+
       const minSpan = document.createElement('span');
       minSpan.className = '---filter-range--min';
-      minSpan.textContent = rangeMin;
-      
+      minSpan.textContent = formatRangeNumber(rangeMin);
+
       const maxSpan = document.createElement('span');
       maxSpan.className = '---filter-range--max';
-      maxSpan.textContent = rangeMax;
+      maxSpan.textContent = formatRangeNumber(rangeMax);
       
       headerDiv.appendChild(minSpan);
       headerDiv.appendChild(maxSpan);
@@ -1106,8 +1163,8 @@ document.addEventListener('DOMContentLoaded', () => {
         sliderRange.style.left = fromPercent + '%';
         sliderRange.style.width = (toPercent - fromPercent) + '%';
         
-        minSpan.textContent = fromVal;
-        maxSpan.textContent = toVal;
+        minSpan.textContent = formatRangeNumber(fromVal);
+        maxSpan.textContent = formatRangeNumber(toVal);
         
         contentWrapper.setAttribute('data-from', fromVal);
         contentWrapper.setAttribute('data-to', toVal);
@@ -1939,29 +1996,31 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   
   // Прокручивает страницу так, чтобы верх .catalog--filters оказался на уровне --header-main-height.
-  // Работает только когда .catalog--filters в sticky-режиме (__sticky-filters) — это значит
-  // пользователь уже прокрутил страницу вниз настолько, что естественная позиция фильтров
-  // ушла за пределы экрана. В этом случае берём rect плейсхолдера (он занимает место фильтров в
-  // потоке документа) и скроллим к нему.
+  // Без instant работает плавно и только когда .catalog--filters в sticky-режиме (__sticky-filters) —
+  // это значит пользователь уже прокрутил страницу вниз настолько, что естественная позиция фильтров
+  // ушла за пределы экрана. В sticky-режиме берём rect плейсхолдера (он занимает место фильтров в
+  // потоке документа) и скроллим к нему, иначе — rect самих фильтров.
+  // С instant = true прокручивает мгновенно и в любом режиме фильтров (см. clearCatalogGridForReload).
   //
   // На мобиле в close-функциях панелей body заблокирован через lockScroll (position: fixed + top: -X):
   // прямой scrollTo не работает, и unlockScroll в конце close-функции всё равно вызовет
   // window.scrollTo(0, restorePosition). Поэтому вместо собственного scrollTo переписываем
   // restorePosition через window.setLockedScrollPosition — unlockScroll сам прокрутит куда нужно.
-  function scrollToCatalogFiltersTop() {
+  function scrollToCatalogFiltersTop(instant = false) {
     const filters = document.querySelector('.catalog--filters');
     if (!filters) return;
-    
-    // Скроллим только если фильтры сейчас sticky (пользователь прокрутил вниз)
-    if (!filters.classList.contains('__sticky-filters')) return;
-    
-    const placeholder = document.querySelector('.catalog--filters-placeholder');
-    if (!placeholder) return;
-    
+
+    // Плавно скроллим только если фильтры сейчас sticky (пользователь прокрутил вниз)
+    const isSticky = filters.classList.contains('__sticky-filters');
+    if (!instant && !isSticky) return;
+
+    const anchor = isSticky ? document.querySelector('.catalog--filters-placeholder') : filters;
+    if (!anchor) return;
+
     const headerHeightRaw = getComputedStyle(document.documentElement).getPropertyValue('--header-main-height');
     const headerHeight = parseFloat(headerHeightRaw) || 60;
-    
-    const rect = placeholder.getBoundingClientRect();
+
+    const rect = anchor.getBoundingClientRect();
     
     // Body заблокирован (мобильная панель открыта) - передаём целевую позицию в unlockScroll.
     // body имеет position: fixed; top: -X, где X - изначальная scrollY на момент lockScroll.
@@ -1980,9 +2039,58 @@ document.addEventListener('DOMContentLoaded', () => {
     // Body не заблокирован (десктоп) - скроллим напрямую
     const currentScroll = window.scrollY || window.pageYOffset || 0;
     const target = Math.max(0, currentScroll + rect.top - headerHeight);
-    window.scrollTo({ top: target, behavior: 'smooth' });
+    window.scrollTo({ top: target, behavior: instant ? 'instant' : 'smooth' });
   }
-  
+
+  // Номер PAGE из адресной строки (1, если параметра нет или он не число)
+  function getPageParamFromUrl() {
+    try {
+      const page = parseInt(new URL(window.location.href).searchParams.get('PAGE'), 10);
+      return isNaN(page) ? 1 : page;
+    } catch (_) {
+      return 1;
+    }
+  }
+
+  /**
+   * Очистка сетки перед загрузкой отфильтрованных товаров
+   * Нужна, когда в сетке подгружено несколько страниц (PAGE > 1): если менять её содержимое
+   * по ответу сервера на фоне плавного скролла, длина документа меняется прямо во время
+   * прокрутки, и браузер дёргает скролл. Поэтому до запроса:
+   *   - autoload "Показать ещё" останавливается, кнопка прячется (__hidden) — иначе
+   *     в опустевшей сетке она попадёт в viewport и подгрузит страницу старой выборки;
+   *     состояние кнопки и observer восстанавливает ответ запроса;
+   *   - старые карточки удаляются, с сетки снимается __wide-ready (показывается шиммер,
+   *     новые карточки проявятся через revealGrid);
+   *   - sticky-фильтры возвращаются на своё место (событие catalogFiltersRelease):
+   *     скролл идёт под ignoreScrollTracking, и обработчик sticky его не увидит;
+   *   - страница мгновенно прокручивается к .catalog--filters.
+   * Новые карточки вставляются уже в верх страницы, и скролл больше не меняется.
+   */
+  function clearCatalogGridForReload() {
+    const itemsGrid = document.querySelector('.items-grid');
+    if (!itemsGrid) return;
+
+    stopAutoloadObserver();
+    const moreBlock = document.querySelector('.catalog--items--more');
+    if (moreBlock) {
+      moreBlock.classList.add('__hidden');
+    }
+
+    window.ignoreScrollTracking = true;
+
+    itemsGrid.classList.remove('__wide-ready');
+    itemsGrid.innerHTML = '';
+    window.dispatchEvent(new CustomEvent('catalogFiltersRelease'));
+    scrollToCatalogFiltersTop(true);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.ignoreScrollTracking = false;
+      });
+    });
+  }
+
   /**
    * Запрос отфильтрованных товаров каталога
    * Собирает текущие фильтры и SORT из ---all-filtres--block (источника), вызывает
@@ -2000,12 +2108,20 @@ document.addEventListener('DOMContentLoaded', () => {
    *
    * Запрос делается только если filtersChanged=true (т.е. была фактическая
    * модификация источника). Открытие/закрытие панели без изменений не дёргает сервер.
+   *
+   * Скролл к .catalog--filters:
+   *   - PAGE в адресной строке > 1 (подгружено несколько страниц) — до запроса старые карточки
+   *     удаляются и страница мгновенно прокручивается к фильтрам (clearCatalogGridForReload);
+   *   - иначе — плавный скролл к фильтрам, если они в sticky-режиме (scrollToCatalogFiltersTop).
    */
   let filteredItemsAbortController = null;
   function fetchFilteredCatalogItems() {
     if (!filtersChanged) return;
     filtersChanged = false;
-    
+
+    // В сетке подгружено несколько страниц — её очищаем до запроса (clearCatalogGridForReload)
+    const hasLoadedPages = getPageParamFromUrl() > 1;
+
     // Сетка будет заменена первой страницей — сбрасываем PAGE.
     // Место общее для всех вызовов: смена фильтров, смена и сброс сортировки
     deletePageParamFromUrl();
@@ -2086,7 +2202,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // Прокручиваем страницу так, чтобы верх .catalog--filters оказался на отметке --header-main-height
     // (сразу под шапкой). Если .catalog--filters в sticky-режиме — берём позицию плейсхолдера,
     // т.к. он занимает естественное место фильтров в потоке документа.
-    scrollToCatalogFiltersTop();
+    // При PAGE > 1 сначала убираем старые карточки и прокручиваем мгновенно, без плавного скролла.
+    if (hasLoadedPages) {
+      clearCatalogGridForReload();
+    } else {
+      scrollToCatalogFiltersTop();
+    }
     
     fetch('/get-endpoints/getFitredCatalogItems?' + params.toString(), {
       method: 'GET',

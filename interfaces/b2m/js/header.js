@@ -2970,20 +2970,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
 /**
  * Кнопка «Наверх» (back-to-top glass-button)
- * Только на мобильных (ширина <= 1120px).
+ * На мобильных и на десктопе (на десктопе ширина не больше 500px, см. CSS).
  * По аналогии с __sticky-block-hide: показывается (__active), когда страница прокручена
  * больше чем на 700px и накоплено 500px прокрутки вверх; при прокрутке вниз (150px)
  * или выше 700px — скрывается.
  * Обратное движение меньше 50px (REVERSE_TOLERANCE) не сбрасывает накопленную прокрутку —
  * защита от ложных рывков на iOS (инерция, сворачивание/разворачивание панелей Safari).
- * Resize скрывает кнопку только при выходе за мобильную ширину: на iOS resize приходит
- * при разворачивании панелей Safari во время прокрутки вверх.
+ * Resize кнопку не скрывает: на iOS resize приходит при разворачивании панелей Safari
+ * во время прокрутки вверх.
  * Позиционируется внизу экрана, над плавающей кнопкой покупки (__floating), если она есть (см. CSS).
  * Клик мгновенно переносит в начало страницы.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-  const MOBILE_BREAKPOINT = 1120;
   const MIN_SCROLL_Y = 700;
   const SHOW_THRESHOLD = 500;
   const HIDE_THRESHOLD = 150;
@@ -3027,8 +3026,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const currentScrollY = window.scrollY;
 
-    if (window.innerWidth > MOBILE_BREAKPOINT
-      || currentScrollY <= MIN_SCROLL_Y
+    if (currentScrollY <= MIN_SCROLL_Y
       || document.body.classList.contains('__mobile-menu-open')
       || isPinchZoomed()) {
       reset();
@@ -3073,9 +3071,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('pinchZoomChange', updateBackToTop);
-  ResizeDispatcher.onResizeDebounced(() => {
-    if (window.innerWidth > MOBILE_BREAKPOINT) reset();
-  });
 });
 
 

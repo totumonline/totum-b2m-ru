@@ -1,8 +1,10 @@
 /**
  * HTML Sanitizer
  * Лёгкая клиентская очистка HTML от XSS-векторов
+ * options.allowIframe — оставить iframe с адресом http(s) (карты, видео); srcdoc у них удаляется,
+ * iframe без такого адреса удаляется целиком
  */
-function sanitizeHTML(html) {
+function sanitizeHTML(html, options = {}) {
   const doc = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html');
   const root = doc.body.firstElementChild;
 
@@ -11,7 +13,20 @@ function sanitizeHTML(html) {
     'FORM', 'BASE', 'FRAME', 'FRAMESET'
   ]);
   const urlAttrs = new Set(['href', 'src', 'xlink:href', 'action', 'formaction', 'srcdoc']);
-  const badScheme = /^\s*(javascript|vbscript|data)\s*:/i;
+  const badScheme = /^(javascript|vbscript|data):/i;
+  // браузер игнорирует пробелы и управляющие символы внутри схемы, поэтому убираем их перед проверкой
+  const compactUrl = value => value.replace(/[\u0000- ]+/g, '');
+
+  if (options.allowIframe) {
+    dangerousTags.delete('IFRAME');
+    root.querySelectorAll('iframe').forEach(iframe => {
+      if (!/^(https?:)?\/\//i.test(compactUrl(iframe.getAttribute('src') || ''))) {
+        iframe.remove();
+        return;
+      }
+      iframe.removeAttribute('srcdoc');
+    });
+  }
 
   // 1. Удаление опасных тегов
   root.querySelectorAll([...dangerousTags].join(',')).forEach(n => n.remove());
@@ -39,7 +54,7 @@ function sanitizeHTML(html) {
 
       if (name.startsWith('on')) {
         node.removeAttribute(attr.name);
-      } else if (urlAttrs.has(name) && badScheme.test(value)) {
+      } else if (urlAttrs.has(name) && badScheme.test(compactUrl(value))) {
         node.removeAttribute(attr.name);
       } else if (name === 'style') {
         cleanStyleAttr(node, value);
@@ -56,14 +71,15 @@ function sanitizeHTML(html) {
 function isDangerousSvg(svgEl) {
   if (svgEl.querySelector('script, foreignObject')) return true;
 
-  const badScheme = /^\s*(javascript|vbscript|data)\s*:/i;
+  const badScheme = /^(javascript|vbscript|data):/i;
   const all = [svgEl, ...svgEl.querySelectorAll('*')];
 
   for (const el of all) {
     for (const attr of el.attributes) {
       const name = attr.name.toLowerCase();
       if (name.startsWith('on')) return true;
-      if ((name === 'href' || name === 'xlink:href') && badScheme.test(attr.value)) return true;
+      // пробелы и управляющие символы внутри схемы браузер игнорирует, убираем их перед проверкой
+      if ((name === 'href' || name === 'xlink:href') && badScheme.test(attr.value.replace(/[\u0000- ]+/g, ''))) return true;
     }
   }
   return false;

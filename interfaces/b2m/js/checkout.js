@@ -1530,7 +1530,9 @@ window.addEventListener('pageshow', (e) => {
 
         fetch('tmp-docs/agreement.html')
           .then(res => res.text())
-          .then(html => {
+          .then(rawHtml => {
+            // текст соглашения вставляется как HTML, поэтому чистим его перед вставкой
+            const html = sanitizeHTML(rawHtml);
             if (window.innerWidth < 600) {
               openAgreementPanel(html);
             } else {

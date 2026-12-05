@@ -24,6 +24,12 @@ sudo curl -O https://raw.githubusercontent.com/totumonline/totum-b2m-ru/b2m/totu
 
 Email — `totum at totum.online`
 
+## После установки отправьте своему агенту
+
+```
+https://<your_host>/AGENTS.md
+```
+
 ## Коротко
 
 **— Агентная** — всю работу может делать агент через MCP (Claude, Codex, Kimi, Antigravity, любой другой подходящего уровня).

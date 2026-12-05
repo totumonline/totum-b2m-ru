@@ -644,11 +644,17 @@ class ProductImageGallery {
       <button class="popup--close" aria-label="Закрыть"></button>
       <div class="popup--images--block">
         <div class="popup--main-video">
-          <iframe src="${iframeSrc}" title="Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+          <iframe title="Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
         </div>
       </div>
     `;
-    
+
+    // src ставится атрибутом, а не строкой: значение из DOM уже раскодировано;
+    // адреса не http(s) в iframe не пускаем
+    if (/^(https?:)?\/\//i.test(iframeSrc.trim())) {
+      this.popup.querySelector('.popup--main-video iframe').setAttribute('src', iframeSrc);
+    }
+
     document.body.appendChild(this.popup);
     document.body.style.overflow = 'hidden';
     this.initVideoPopupHandlers();
@@ -710,22 +716,35 @@ class ProductImageGallery {
       <button class="popup--nav--prev" aria-label="Предыдущее изображение"></button>
       <div class="popup--images--block">
         <div class="popup--main-image">
-          <img src="${images[this.popupCurrentIndex].src}" alt="${images[this.popupCurrentIndex].alt}" ${images[this.popupCurrentIndex].isCover ? 'class="__cover"' : ''}>
+          <img>
         </div>
         <div class="popup--images">
-          <ul>
-            ${images.map((img, i) => {
-              const classes = [];
-              if (i === this.popupCurrentIndex) classes.push('__active');
-              if (img.isCover) classes.push('__cover');
-              return `<li><img src="${img.src}" alt="${img.alt}"${classes.length ? ` class="${classes.join(' ')}"` : ''}></li>`;
-            }).join('')}
-          </ul>
+          <ul></ul>
         </div>
       </div>
       <button class="popup--nav--next" aria-label="Следующее изображение"></button>
     `;
-    
+
+    // src и alt ставятся свойствами, а не строкой: значения из DOM уже раскодированы,
+    // и кавычка в них сломала бы разметку
+    const current = images[this.popupCurrentIndex];
+    const mainImg = this.popup.querySelector('.popup--main-image img');
+    mainImg.src = current.src;
+    mainImg.alt = current.alt;
+    if (current.isCover) mainImg.className = '__cover';
+
+    const thumbsList = this.popup.querySelector('.popup--images ul');
+    images.forEach((img, i) => {
+      const li = document.createElement('li');
+      const thumb = document.createElement('img');
+      thumb.src = img.src;
+      thumb.alt = img.alt;
+      if (i === this.popupCurrentIndex) thumb.classList.add('__active');
+      if (img.isCover) thumb.classList.add('__cover');
+      li.appendChild(thumb);
+      thumbsList.appendChild(li);
+    });
+
     // Добавляем popup в body
     document.body.appendChild(this.popup);
     
@@ -1319,7 +1338,8 @@ function initSelectOptions() {
     // Создаём контейнер для выпадающего списка (изначально пустой)
     const dropdown = document.createElement('div');
     dropdown.className = '---option--select-dropdown';
-    
+    dropdown.addEventListener('scroll', () => updateSelectDropdownScrollShadow(dropdown), { passive: true });
+
     // Добавляем header и dropdown в optionData
     optionData.appendChild(header);
     optionData.appendChild(dropdown);
@@ -1475,6 +1495,18 @@ function renderSelectDropdown(select) {
   
   dropdown.innerHTML = '';
   dropdown.appendChild(dropdownUl);
+  updateSelectDropdownScrollShadow(dropdown);
+}
+
+/**
+ * Тень прокрутки dropdown
+ * Ставит dropdown класс __scroll-more, пока ниже видимой области есть элементы списка:
+ * по нему CSS рисует внутреннюю тень по нижней границе — видно, что список прокручивается.
+ * Вызывается после отрисовки списка (renderSelectDropdown) и при прокрутке dropdown.
+ */
+function updateSelectDropdownScrollShadow(dropdown) {
+  const hasMore = dropdown.scrollTop + dropdown.clientHeight < dropdown.scrollHeight - 1;
+  dropdown.classList.toggle('__scroll-more', hasMore);
 }
 
 /**
@@ -1952,6 +1984,12 @@ function initSkuSync(options) {
     el.innerHTML = value == null ? '' : String(value);
   }
 
+  // Вставка HTML из текстов админки (описания): перед вставкой проходит sanitizeHTML
+  function setSafeHTML(selector, value) {
+    if (value === undefined) return;
+    setHTML(selector, value == null || value === '' ? '' : sanitizeHTML(String(value)));
+  }
+
   // Возвращает упорядоченный список ссылок изображений из DOM-узла
   function extractImageUrls(root) {
     if (!root) return [];
@@ -1994,7 +2032,7 @@ function initSkuSync(options) {
     toggleHidden('.---buy-box--oldprice', data.oldprice_hidden);
 
     // Описание цены
-    setHTML('.---buy-box--price-description', data.price_description);
+    setSafeHTML('.---buy-box--price-description', data.price_description);
     toggleHidden('.---buy-box--price-description', data.price_description_hidden);
 
     // Баллы
@@ -2010,7 +2048,7 @@ function initSkuSync(options) {
     toggleHidden('.---buy-box--packaging--minimum-order', data.minimum_order_hidden);
 
     // Кастомное описание
-    setHTML('.---buy-box--custom-description', data.custom_description);
+    setSafeHTML('.---buy-box--custom-description', data.custom_description);
     toggleHidden('.---buy-box--custom-description', data.custom_description_hidden);
 
     setAttr('.---buy-box--buy-button', 'data-button-text', data.buy_button_text);
@@ -2021,7 +2059,7 @@ function initSkuSync(options) {
     // Наличие
     setText('.---in-stock--status', data.in_stock_status);
     replaceModifierClass('.---in-stock--status', data.in_stock_color_class);
-    setHTML('.---in-stock--info', data.in_stock_info);
+    setSafeHTML('.---in-stock--info', data.in_stock_info);
     toggleHidden('.---in-stock--info', data.in_stock_info_hidden);
 
     // Изображения SKU — обрабатываем только если запрошены через SKUIMAGES=true
@@ -3853,7 +3891,8 @@ class ProductWarehousePanel {
     if (this.panel !== panel) return;
 
     if (html.trim()) {
-      this.textBlock.innerHTML = html;
+      // описание склада — HTML из админки; iframe (карты) оставляем, остальное чистим
+      this.textBlock.innerHTML = sanitizeHTML(html, { allowIframe: true });
     } else {
       this.textBlock.textContent = PRODUCT_WAREHOUSE_CONFIG.emptyText;
     }
