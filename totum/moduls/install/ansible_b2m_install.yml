@@ -917,6 +917,41 @@
       line: "export SEOFILES=true"
     when: seo_files == ""
 
+  # Download B2M fetch files
+
+  - name: Check FETCHFILES environment variable
+    set_fact:
+      fetch_files: "{{ lookup('env', 'FETCHFILES') }}"
+
+  - name: Download B2M fetch files archive
+    get_url:
+      url: https://totum.totum.online/fls/b2m_fetch_files.tar.gz
+      dest: /home/totum/b2m_fetch_files.tar.gz
+      owner: totum
+      group: totum
+    when: fetch_files == ""
+
+  - name: Unpack B2M fetch files archive
+    unarchive:
+      src: /home/totum/b2m_fetch_files.tar.gz
+      dest: /home/totum/totum-pro
+      remote_src: yes
+      owner: totum
+      group: totum
+    when: fetch_files == ""
+
+  - name: Remove B2M fetch files archive
+    file:
+      path: /home/totum/b2m_fetch_files.tar.gz
+      state: absent
+    when: fetch_files == ""
+
+  - name: Append FETCHFILES to totum_install_vars
+    lineinfile:
+      path: "{{ playbook_dir }}/totum_install_vars"
+      line: "export FETCHFILES=true"
+    when: fetch_files == ""
+
   # Add Crons
 
   - name: Initialize empty crontab for root if missing
