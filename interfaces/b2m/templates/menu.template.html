@@ -45,7 +45,7 @@ __li_top_level_category_image
 __list_category_block
 ##########-->
 
-<div class="---category-block {category_active}" style="--category-id: {category_id}">
+<div class="---category-block {category_active} {hide_subs}" style="--category-id: {category_id}">
   {__category_block_image}
   <div class="---category-block--content">
     <a href="{category_full_url}" class="---category-block--content--title"><span>{category_name}</span></a>
@@ -60,7 +60,7 @@ __list_category_block
 __category_block_image
 ##########-->
 
-<div class="---category-block--image">
+<div class="---category-block--image {large_image}">
   <a href="{category_full_url}">
     <img src="{category_image_url}" alt="{category_name}" loading="lazy">
   </a>

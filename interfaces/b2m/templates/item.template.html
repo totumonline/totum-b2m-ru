@@ -24,13 +24,16 @@ main
   </div>
   <a href="{product_url}">
     <div class="item--item--block">
-      {__sku_show}
-      {__product_options}
-      {__review_score}
-      <div class="item--one-word">{one_word}</div>
-      {__product_features}
-      <div class="item--name--block">
+      <div class="item--item--block--block">
+        {__sku_show}
+        {__product_options}
+        {__review_score}
+        <div class="item--one-word">{one_word}</div>
+        {__product_features}
+      </div>
+      <div class="item--name--block {catalog_in_stock}">
         <div class="item--name" lang="ru">{product_title}</div>
+        <div class="item--in-stock">В наличии</div>
         <div class="item--points--block">
           <div class="item--price--block">
             <div class="item--price {price_from}">{product_price}</div>

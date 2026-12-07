@@ -14,7 +14,8 @@ $CalculateExtensions->jsTemplates = '[
   {"name":"extSHA256","t":"(str: \"\")","d":false,"p":["str"],"m":[],"n":["str"]},
   {"name":"extBase64Url","t":"(str: \"\"; hex: )","d":false,"p":["str","hex"],"m":[],"n":["str"]},
   {"name":"extSitemap","t":"(host: \"\"; url: \"\"; lastmod: \"\"; old: \"\"; delete: false)","d":false,"p":["host","url","lastmod","old","delete"],"m":[],"n":["host","url","lastmod","old"]},
-  {"name":"extRedirects","t":"(host: \"\"; rid: \"\"; to: \"\"; from: ; delete: false)","d":false,"p":["host","rid","to","from","delete"],"m":[],"n":["host","rid","to","from"]}
+  {"name":"extRedirects","t":"(host: \"\"; rid: \"\"; to: \"\"; from: ; delete: false)","d":false,"p":["host","rid","to","from","delete"],"m":[],"n":["host","rid","to","from"]},
+  {"name":"extIpToLocation","t":"(user_ip: \"\")","d":false,"p":["user_ip"],"m":[],"n":["user_ip"]}
 ]';
 
 $CalculateExtensions->extUid = function ($params) {
@@ -822,4 +823,57 @@ SQL;
   }
 
   return ['hits' => $result];
+};
+
+/**
+ * extIpToLocation
+ * Страна, регион и город по IP из базы IP2Location LITE DB3 (ip2location/IP2LOCATION-LITE-DB3.BIN)
+ * Возвращает row: country_code, country, region, city (названия латиницей, как в базе)
+ * и base64 — base64 от "region city" (через пробел), ключ для поиска по полю ip2location в b2m___cities
+ * Для IPv6, зарезервированных и не найденных в базе адресов все значения — пустые строки
+ */
+$CalculateExtensions->extIpToLocation = function ($params) {
+  static $db = null;
+
+  $params = $this->getParamsArray($params);
+
+  $this->__checkRequiredParams($params, ['user_ip'], 'extIpToLocation');
+
+  if (is_array($params['user_ip'])) {
+    throw new errorException('Параметр user_ip должен быть строкой');
+  }
+  $ip = trim((string)$params['user_ip']);
+  if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
+    throw new errorException('Недопустимое значение user_ip: ' . $ip);
+  }
+
+  $empty = ['country_code' => '', 'country' => '', 'region' => '', 'city' => '', 'base64' => ''];
+
+  if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
+    return $empty;
+  }
+
+  if ($db === null) {
+    $path = __DIR__ . '/ip2location/IP2LOCATION-LITE-DB3.BIN';
+    if (!is_file($path) || !is_readable($path)) {
+      throw new errorException('Файл базы IP2Location не найден: ' . $path);
+    }
+    $db = new \IP2Location\Database($path, \IP2Location\Database::FILE_IO);
+  }
+
+  $r = $db->lookup($ip, \IP2Location\Database::ALL);
+  if (!$r || ($r['countryCode'] ?? '-') === '-') {
+    return $empty;
+  }
+
+  $region = (string)$r['regionName'];
+  $city = (string)$r['cityName'];
+
+  return [
+    'country_code' => (string)$r['countryCode'],
+    'country' => (string)$r['countryName'],
+    'region' => $region,
+    'city' => $city,
+    'base64' => base64_encode($region . ' ' . $city),
+  ];
 };

@@ -384,6 +384,9 @@ document.addEventListener('click', (e) => {
      - more === false — блок получает класс __hidden, href обнуляется;
      - в обоих случаях с блока снимается __paused (см. Autoload ниже).
 
+   Пока запрос в полёте, блок несёт класс __loading (снимается в finally):
+   CSS за 0.2s прячет надпись и следом за 0.2s показывает вращающуюся шестерёнку.
+
    После успешной вставки карточек (включая ветки /search и /favorites) PAGE загруженной партии пишется в адресную
    строку через replaceState (syncPageParam в конфиге) — без записи в историю.
    По этому параметру header.js при возврате на страницу понимает, что нужно
@@ -587,6 +590,9 @@ document.addEventListener('click', (e) => {
   // и проверяет уже новую позицию кнопки.
   stopAutoloadObserver();
 
+  // Шестерёнка на кнопке на время запроса
+  moreBlock.classList.add('__loading');
+
   // Собираем параметры: адресная строка (полностью или по белому списку) + PAGE из ссылки
   const locationParams = new URLSearchParams(window.location.search);
   const isSearchMore = linkUrl.pathname === '/search';
@@ -720,6 +726,7 @@ document.addEventListener('click', (e) => {
     })
     .finally(() => {
       catalogItemsMoreLoading = false;
+      moreBlock.classList.remove('__loading');
       // После завершения запроса (если autoload не на паузе) —
       // перенастраиваем observer: кнопка могла получить новый href, потерять/получить
       // __hidden, либо просто остаться на месте — пересоздание IO заставит
@@ -752,6 +759,8 @@ document.addEventListener('click', (e) => {
          второй IO с rootMargin -70% снизу, уход за верх viewport ловит основной IO;
          блок без размеров (__hidden) паузу не вызывает;
        - реальный клик (e.isTrusted=true) пришёлся на активную анимацию autoload.
+     При постановке __paused CSS один раз показывает на кнопке паузу: надпись за 0.2s
+     скрывается, пауза за 0.2s появляется и за 0.2s исчезает, надпись за 0.2s возвращается.
    - Отслеживание взводится только после отрисовки сетки: у .items-grid / .page-items-grid —
      когда revealGrid ставит __wide-ready (он же вызывает setupAutoloadObserver),
      у сеток без расстановки wide (бренды) — сразу.
@@ -1638,15 +1647,41 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   
+  // Проверяет заблокирован ли фильтр — выбирать в нём нечего:
+  // - range с data-filter-range-min="0" и data-filter-range-max="0"
+  //   (например Цена, когда у всех товаров категории «Цена по запросу»);
+  // - select с пустым списком в mobile-panel--filter-data (например TYPE, BRAND);
+  //   __gray li не считаются — это значения из URL, которых нет в базовом списке.
+  // Такой фильтр получает __disabled, не открывается и не считается активным.
+  function isFilterDisabled(filterButton) {
+    if (!filterButton) return false;
+
+    const filterType = filterButton.dataset.filterType;
+
+    if (filterType === 'select') {
+      const li = filterButton.closest('li');
+      const filterData = li ? li.querySelector('.mobile-panel--filter-data') : null;
+      if (!filterData) return false;
+
+      return filterData.querySelectorAll('ul > li:not(.__gray)').length === 0;
+    }
+
+    if (filterType !== 'range') return false;
+
+    return parseInt(filterButton.dataset.filterRangeMin) === 0 && parseInt(filterButton.dataset.filterRangeMax) === 0;
+  }
+
   // Проверяет активен ли фильтр, читая данные из mobile-panel--filter-data
   // container - необязательный параметр, если не передан - используем источник ---all-filtres--block
+  // Заблокированный фильтр (isFilterDisabled) активным не бывает
   function isFilterActive(allFilterId, container = null) {
     const targetContainer = container || document.querySelector('.---all-filtres--block');
     if (!targetContainer) return false;
-    
+
     const filterButton = targetContainer.querySelector(`[data-filter-id="${allFilterId}"]`);
     if (!filterButton) return false;
-    
+    if (isFilterDisabled(filterButton)) return false;
+
     const filterType = filterButton.dataset.filterType;
     const targetLi = filterButton.closest('li');
     if (!targetLi) return false;
@@ -1802,6 +1837,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   
   // Обновляет состояние __active для всех фильтров на основе данных
+  // Кнопке заблокированного фильтра (isFilterDisabled) ставит __disabled вместо активации
   // isNested = true: обновляем внутри переданного контейнера (клона __all-filters-panel)
   // isNested = false: обновляем на странице (в catalog--filters--second) на основе данных из ---all-filtres--block
   // writeUrl = false подавляет вызов updateUrlFromFilters (используется при инициализации
@@ -1824,6 +1860,8 @@ document.addEventListener('DOMContentLoaded', () => {
       // Находим соответствующую кнопку очистки в UI-контейнере
       const uiFilterButton = uiContainer.querySelector(`[data-filter-id="${filterId}"]`);
       if (uiFilterButton) {
+        uiFilterButton.classList.toggle('__disabled', isFilterDisabled(filterButton));
+
         const li = uiFilterButton.closest('li');
         if (li) {
           const clearButton = li.querySelector('.---filter-clear');
@@ -1934,7 +1972,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const currentFrom = fromDiv ? parseInt(fromDiv.textContent) : rangeMin;
         const currentTo = toDiv ? parseInt(toDiv.textContent) : rangeMax;
         
-        if (currentFrom !== rangeMin || currentTo !== rangeMax) {
+        if (!isFilterDisabled(filterButton) && (currentFrom !== rangeMin || currentTo !== rangeMax)) {
           url.searchParams.set(filterId, `${currentFrom}~${currentTo}`);
         } else {
           url.searchParams.delete(filterId);
@@ -2062,6 +2100,8 @@ document.addEventListener('DOMContentLoaded', () => {
    *     состояние кнопки и observer восстанавливает ответ запроса;
    *   - старые карточки удаляются, с сетки снимается __wide-ready (показывается шиммер,
    *     новые карточки проявятся через revealGrid);
+   *   - .catalog--items получает __reloading (setCatalogItemsReloading): пустая сетка до ответа
+   *     не считается пустой выдачей, CSS не показывает "ничего не нашлось" и не прячет .container;
    *   - sticky-фильтры возвращаются на своё место (событие catalogFiltersRelease):
    *     скролл идёт под ignoreScrollTracking, и обработчик sticky его не увидит;
    *   - страница мгновенно прокручивается к .catalog--filters.
@@ -2080,6 +2120,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.ignoreScrollTracking = true;
 
     itemsGrid.classList.remove('__wide-ready');
+    setCatalogItemsReloading(true);
     itemsGrid.innerHTML = '';
     window.dispatchEvent(new CustomEvent('catalogFiltersRelease'));
     scrollToCatalogFiltersTop(true);
@@ -2089,6 +2130,20 @@ document.addEventListener('DOMContentLoaded', () => {
         window.ignoreScrollTracking = false;
       });
     });
+  }
+
+  /**
+   * Состояние перезагрузки сетки каталога
+   * __reloading на .catalog--items ставит clearCatalogGridForReload (сетка очищена до запроса),
+   * снимает ответ fetchFilteredCatalogItems или его ошибка (кроме AbortError — тогда
+   * в полёте уже новый запрос, и класс снимет его ответ).
+   * Пока класс стоит, "ничего не нашлось" не показывается, а сетка с шиммером видна.
+   */
+  function setCatalogItemsReloading(isReloading) {
+    const catalogItems = document.querySelector('.catalog--items');
+    if (catalogItems) {
+      catalogItems.classList.toggle('__reloading', isReloading);
+    }
   }
 
   /**
@@ -2111,7 +2166,8 @@ document.addEventListener('DOMContentLoaded', () => {
    *
    * Скролл к .catalog--filters:
    *   - PAGE в адресной строке > 1 (подгружено несколько страниц) — до запроса старые карточки
-   *     удаляются и страница мгновенно прокручивается к фильтрам (clearCatalogGridForReload);
+   *     удаляются и страница мгновенно прокручивается к фильтрам (clearCatalogGridForReload),
+   *     а .catalog--items до ответа или ошибки несёт __reloading (setCatalogItemsReloading);
    *   - иначе — плавный скролл к фильтрам, если они в sticky-режиме (scrollToCatalogFiltersTop).
    */
   let filteredItemsAbortController = null;
@@ -2167,7 +2223,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const currentFrom = fromDiv ? parseInt(fromDiv.textContent) : rangeMin;
         const currentTo = toDiv ? parseInt(toDiv.textContent) : rangeMax;
         
-        if (currentFrom !== rangeMin || currentTo !== rangeMax) {
+        if (!isFilterDisabled(filterButton) && (currentFrom !== rangeMin || currentTo !== rangeMax)) {
           params.set(filterId, `${currentFrom}~${currentTo}`);
         }
       } else if (filterType === 'toggle') {
@@ -2220,8 +2276,10 @@ document.addEventListener('DOMContentLoaded', () => {
         return response.json();
       })
       .then(data => {
+        // Ответ пришёл — пустая сетка дальше означает пустую выдачу
+        setCatalogItemsReloading(false);
         if (!data || typeof data !== 'object') return;
-        
+
         const counter = document.querySelector('.catalog--filters--main--counter');
         if (counter && data.count !== undefined && data.count !== null) {
           counter.textContent = data.count;
@@ -2284,7 +2342,8 @@ document.addEventListener('DOMContentLoaded', () => {
       })
       .catch((err) => {
         if (err && err.name === 'AbortError') return;
-        // тихо игнорируем — UI остаётся прежним
+        // тихо игнорируем — UI остаётся прежним (очищенная сетка показывает "ничего не нашлось")
+        setCatalogItemsReloading(false);
       });
   }
   
@@ -2657,7 +2716,10 @@ document.addEventListener('DOMContentLoaded', () => {
     button.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      
+
+      // Заблокированный фильтр не открывается
+      if (button.classList.contains('__disabled')) return;
+
       // Находим данные фильтра в ---all-filtres--block по data-filter-id (data-filter-id одинаковые)
       const filterId = button.dataset.filterId;
       const allFiltersBlock = filtersSection.querySelector('.---all-filtres--block');
@@ -2686,13 +2748,16 @@ document.addEventListener('DOMContentLoaded', () => {
     
     e.preventDefault();
     e.stopPropagation();
-    
+
+    // Заблокированный фильтр не открывается
+    if (filterButton.classList.contains('__disabled')) return;
+
     const li = filterButton.closest('li');
     if (!li) return;
-    
+
     const content = li.querySelector('.mobile-panel--filter-data');
     if (!content) return;
-    
+
     // Сохраняем ссылку на панель all-filters
     allFiltersPanel = filterButton.closest('.mobile-panel.__all-filters-panel');
     

@@ -1,5 +1,17 @@
 # AGENTS.md
 
+## SUPER WARNING — sequential work only
+**Scripts are allowed, batches are not.** The answers of MCP are standardized (see "Output reference"), so to save the token limit
+the agent may write its own scripts that make the calls and parse the answers instead of reading every answer itself.
+**But any attempt to cut corners and send the requests as a batch, instead of running them one by one
+and waiting for a normal answer of the server, will bring the database down.**
+The server the agent works with has exactly the resources needed for sequential operations as this manual describes,
+and it has **NO** resources for the super life hacks invented by the agent. A script of the agent must work like the agent itself:
+- one call — wait for its answer — check it — only then the next call;
+- no parallel calls (no `&`, `xargs -P`, async / threads, several JSON-RPC messages in one request), no direct requests to the database bypassing MCP;
+- an error in the answer stops the script: it does not go on with the next calls blindly;
+- a slow answer or a timeout is not a reason to speed up or repeat the call: wait, then re-read the state of the table.
+
 ## First connection — do this first
 If you are not connected to the MCP of this store yet (you have no Totum tools), do not send the user to the docs of Claude / OpenAI
 and do not write long instructions. **Never ask for the password in the chat**: the password is typed by the user in their own terminal only.
